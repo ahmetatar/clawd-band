@@ -1,6 +1,6 @@
 {
   "name": "clawd-band",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "An animated pixel Clawd that lives above the Claude Code prompt and acts out what Claude is doing",
   "author": { "name": "ahmetatar", "url": "https://github.com/ahmetatar" },
   "homepage": "https://github.com/ahmetatar/clawd-band",
