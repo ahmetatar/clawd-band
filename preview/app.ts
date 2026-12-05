@@ -40,7 +40,7 @@ const CARDS: Card[] = [
   { group: 'tools', title: 'Reading', tag: 'Read', text: 'The file\'s name over Clawd\'s head, a light sweeping across it while Clawd\'s eyes scan back and forth.', length: 73, cues: tool('read', '', true, 55, { file_path: 'hooks/register.tsx' }) },
   { group: 'tools', title: 'Searching', tag: 'Grep · Glob', text: 'A stroll with a magnifying glass. A golden ! and sparks when it finds something.', length: 100, cues: tool('search', '', true, 80) },
   { group: 'tools', title: 'On the web', tag: 'WebFetch · WebSearch', text: 'An antenna sprouts; signal waves ripple out and data bits fly back in.', length: 95, cues: tool('web', '', true, 75) },
-  { group: 'tools', title: 'Sub-agents', tag: 'Agent', text: 'A small copy of Clawd runs off on the errand and comes back from the other side when it is done.', length: 76, cues: tool('agent', '', true, 34) },
+  { group: 'tools', title: 'Sub-agents', tag: 'Agent', text: 'A little Clawd scampers off with a bindle over its shoulder and comes back holding up a gold gem, which it hands to Clawd in a golden burst.', length: 76, cues: tool('agent', '', true, 34) },
   {
     group: 'tools',
     title: 'Tasks',

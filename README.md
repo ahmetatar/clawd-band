@@ -18,7 +18,7 @@ module, no dependencies, nothing leaves your machine.
 | **Read** | The file's name over Clawd's head, a highlight sliding along it while Clawd's eyes scan back and forth. |
 | **Grep / Glob** | Clawd strolls around with a magnifying glass, `?` popping up as it searches, and a golden `!` with sparks when it finds something. |
 | **WebFetch / WebSearch** | An antenna sprouts from Clawd's head, its tip blinking; signal waves `( )` ripple out and green data bits fly back in. |
-| **Agent** | A small copy of Clawd splits off its side in a puff of sparks, runs off on the errand, and runs back to merge into it when the sub-agent is done. Parallel agents, parallel minis. |
+| **Agent** | A little Clawd splits off its side in a puff of sparks and scampers off with a bindle over its shoulder. When the sub-agent is done it comes back holding a glinting gold gem up high and hands it over in a golden burst; if the sub-agent failed, it trudges back slowly, empty-handed and heavy-eyed. Parallel agents, parallel minis. |
 | **TodoWrite / TaskCreate / TaskUpdate** | The task list as one line over Clawd's head: `✓✓◐○○ 2/5 · Adding tests`, a spinning `◐` for the task in progress. Each finished task sparkles; Clawd points up at the list. |
 | **Anything else** | Clawd holds up a spinning Claude star `✻`. |
 

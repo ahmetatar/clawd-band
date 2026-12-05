@@ -39,6 +39,7 @@ const MOON = ['◐', '◓', '◑', '◒']
 const CONFETTI = ['✦', '✧', '•', '*', '+', '·']
 const CONFETTI_COLORS = [0xd77757, 0xf4c430, 0x7fb2f0, 0x9bd39b, 0xe88fb8, 0xeb9a7e]
 const LEGS = [2, 4, 6, 8]
+const LOOT = { gold: 0xf4c430, deep: 0xa86f12, glint: 0xfffbe6, cloth: 0xd9534f, dots: 0xf6e3d0, stick: 0x8a5a3a }
 const INK = { green: 0x7ee787, red: 0xff6b6b, ok: 0x3fdc6a, pen: 0xf4c430, page: 0x9fd8ff }
 
 const TEST_RE = /\b(test|tests|jest|vitest|pytest|mocha|rspec|phpunit|ctest)\b/
@@ -86,7 +87,8 @@ type Particle = {
   glyphs?: readonly string[]
   wiggle?: boolean
 }
-type Minion = { id: number; x: number; dir: 1 | -1; phase: 'out' | 'away' | 'back' }
+// a sub-agent's Clawd: out with a bindle, back with what it found (or empty-handed)
+type Minion = { id: number; x: number; dir: 1 | -1; phase: 'out' | 'away' | 'back'; ok: boolean }
 type TaskStatus = 'pending' | 'in_progress' | 'completed'
 type Timer = { cancel: () => void }
 
@@ -240,7 +242,7 @@ function startAct(kind: ActKind, command: string, ticker: Seg[] = []): number {
   if (act && !keep) endScene()
   if (kind === 'agent') {
     // the clone splits off Clawd's side in a puff of sparks
-    minions.push({ id, x: x + MINI_IN + dir * 3, dir: dir, phase: 'out' })
+    minions.push({ id, x: x + MINI_IN + dir * 3, dir: dir, phase: 'out', ok: true })
     emitSparks(dir > 0 ? x + SPRITE_W + 1 : x - 2, GROUND - 6, 6)
   }
   const side = keep ? keep.side : dir
@@ -297,6 +299,7 @@ function finishAct(id: number, ok: boolean, kind: ActKind, command: string, labe
   const minion = minions.find(m => m.id === id)
   if (minion) {
     minion.phase = 'back'
+    minion.ok = ok
     minion.x = minion.dir === 1 ? cols + 2 : -MINI_W - 2
     minion.dir = minion.dir === 1 ? -1 : 1
   }
@@ -503,15 +506,19 @@ function simulate() {
   minions = minions.filter(m => {
     if (m.phase === 'out') {
       m.x += m.dir * 1.1
+      if (step % 6 === 0) emitDust(m.x + (m.dir > 0 ? 1 : MINI_W - 2), GROUND, 1) // kicks up dust as it sets off
       if (m.x < -MINI_W - 1 || m.x > cols + 1) m.phase = 'away'
     } else if (m.phase === 'back') {
       const target = x + MINI_IN // merges back into Clawd
       m.dir = target > m.x ? 1 : -1
-      m.x += m.dir * 1.1
+      m.x += m.dir * (m.ok ? 1.1 : 0.55) // empty-handed, it trudges
+      if (m.ok && step % 5 === 0) spawn({ x: m.x + (m.dir > 0 ? MINI_W - 1 : 0) + rand(-1, 1), y: GROUND - 9, vy: -0.25, glyph: '·', color: LOOT.gold, life: 8 })
       if (Math.abs(m.x - target) < 1.5) {
-        emitSparks(x - 1, GROUND - 6, 5)
-        emitSparks(x + SPRITE_W, GROUND - 6, 5)
-        jump(1.2)
+        // hands its find to Clawd: a golden burst; empty-handed, just a puff
+        const fade = m.ok ? [LOOT.glint, LOOT.gold, LOOT.deep, 0xb5583d, 0x7a4a3a] : SPARK_FADE
+        emitSparks(x - 1, GROUND - 6, m.ok ? 6 : 3, fade)
+        emitSparks(x + SPRITE_W, GROUND - 6, m.ok ? 6 : 3, fade)
+        if (m.ok) jump(1.4)
         return false
       }
     }
@@ -636,32 +643,82 @@ function paint(): string {
     }
   }
 
-  // ----- agents' Clawds: a small copy of Clawd, running its errand -----
-  // body 7 x 3, one-pixel arms and eyes, four legs
+  // ----- agents' Clawds: a little Clawd running the errand -----
+  // Same build as Clawd at 7 x 4 with its eyes; it scampers out with a bindle
+  // over its shoulder and comes back holding up a golden find (or trudges back
+  // empty-handed when the sub-agent failed).
   for (const m of minions) {
     if (m.phase === 'away') continue
     const mx = Math.round(m.x)
-    const mt = GROUND - 3
-    const stride = Math.floor(step / 2) % 4
+    const d = m.dir
+    const trudge = m.phase === 'back' && !m.ok
+    const carrying = m.phase === 'back' && m.ok
+    const stride = Math.floor(step / (trudge ? 3 : 2)) % 4
+    // a little hop on every step on the way out; steady with the gem or when sad
+    const mt = GROUND - 4 - (m.phase === 'out' && stride % 2 ? 1 : 0)
     for (let i = 0; i < 5; i++) set(mx + 2 + i, SHADOW_ROW, C.shadow)
     ;[2, 3, 5, 6].forEach((lx, i) => {
       const lifted = (stride === 0 && i % 2 === 0) || (stride === 2 && i % 2 === 1)
-      set(mx + lx + (lifted ? m.dir : 0), mt + 3, C.leg)
+      set(mx + lx + (lifted ? d : 0), mt + 4, C.leg)
     })
-    for (let yy = 0; yy < 3; yy++) {
+    for (let yy = 0; yy < 4; yy++) {
       for (let xx = 1; xx < 8; xx++) {
         let color = C.body
-        if (yy === 2 || xx === 7) color = C.dark
+        if (yy === 3 || xx === 7) color = C.dark
         else if (yy === 0 || xx === 1) color = C.light
         set(mx + xx, mt + yy, color)
       }
     }
-    const swing = Math.floor(step / 2) % 2
-    set(mx, mt + 1 + swing, C.body)
-    set(mx + 8, mt + 2 - swing, C.body)
-    const ex = m.dir > 0 ? 1 : 0
-    set(mx + 2 + ex, mt + 1, C.eye)
-    set(mx + 5 + ex, mt + 1, C.eye)
+    const back = d > 0 ? 0 : 8 // the arm on the trailing side
+    const front = 8 - back
+    if (m.phase === 'out') {
+      // bindle: a stick over the shoulder, a red polka-dot bundle behind
+      set(mx + back, mt + 1, C.body)
+      set(mx + back, mt, LOOT.stick)
+      set(mx + back - d, mt - 1, LOOT.stick)
+      const bx = mx + back - d * 2 // the knot, where the stick ends
+      const by = mt - 3
+      set(bx, by, LOOT.cloth)
+      for (let i = 1; i <= 3; i++) {
+        set(bx - d * i, by, LOOT.cloth)
+        set(bx - d * i, by + 1, LOOT.cloth)
+      }
+      set(bx - d * 2, by - 1, LOOT.cloth) // rounded top
+      set(bx - d * 2, by, LOOT.dots)
+      set(bx - d * 3, by + 1, LOOT.dots)
+      set(mx + front, mt + 1 + (stride % 2), C.body)
+    } else if (carrying) {
+      // proudly holds its find up high in the leading claw: a glinting cut gem
+      const f = mx + front
+      set(f, mt, C.body)
+      set(f, mt - 1, C.body) // a short arm straight up
+      set(mx + back, mt + 1 + (stride % 2), C.body)
+      const glint = Math.floor(step / 3) % 2
+      set(f - 1, mt - 4, LOOT.gold) // crown
+      set(f, mt - 4, glint ? LOOT.glint : LOOT.gold)
+      set(f + 1, mt - 4, LOOT.gold)
+      set(f - 2, mt - 3, LOOT.gold) // girdle, the widest row
+      set(f - 1, mt - 3, LOOT.glint)
+      set(f, mt - 3, LOOT.gold)
+      set(f + 1, mt - 3, LOOT.gold)
+      set(f + 2, mt - 3, LOOT.deep)
+      set(f - 1, mt - 2, LOOT.deep) // pavilion, darker, resting in the claw
+      set(f, mt - 2, LOOT.gold)
+      set(f + 1, mt - 2, LOOT.deep)
+    } else {
+      // arms hanging low
+      set(mx, mt + 2, C.body)
+      set(mx + 8, mt + 2, C.body)
+    }
+    // eyes like Clawd's, looking ahead; empty-handed, heavy-lidded and low
+    const ex = d > 0 ? 1 : 0
+    if (trudge) {
+      set(mx + 2 + ex, mt + 2, C.eye)
+      set(mx + 5 + ex, mt + 2, C.eye)
+    } else {
+      openEye(mx + 2 + ex, mt + 1)
+      openEye(mx + 5 + ex, mt + 1)
+    }
   }
 
   // shadow on the ground, shrinking as Clawd rises
