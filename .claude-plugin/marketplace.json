@@ -1,0 +1,11 @@
+{
+  "name": "clawd-band",
+  "owner": { "name": "ahmetatar", "url": "https://github.com/ahmetatar" },
+  "plugins": [
+    {
+      "name": "clawd-band",
+      "source": "./",
+      "description": "An animated pixel Clawd that lives above the Claude Code prompt and acts out what Claude is doing"
+    }
+  ]
+}

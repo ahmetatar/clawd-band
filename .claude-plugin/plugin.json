@@ -1,0 +1,10 @@
+{
+  "name": "clawd-band",
+  "version": "0.1.0",
+  "description": "An animated pixel Clawd that lives above the Claude Code prompt and acts out what Claude is doing",
+  "author": { "name": "ahmetatar", "url": "https://github.com/ahmetatar" },
+  "homepage": "https://github.com/ahmetatar/clawd-band",
+  "repository": "https://github.com/ahmetatar/clawd-band",
+  "license": "MIT",
+  "keywords": ["clawd", "mascot", "animation", "terminal", "fun"]
+}
