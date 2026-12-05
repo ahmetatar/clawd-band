@@ -13,6 +13,8 @@ const H = ROWS * 2
 const GROUND = H - 2 // pixel row the planted feet end on
 const SHADOW_ROW = H - 1
 const SPRITE_W = 11
+const MINI_W = 9 // a sub-agent's Clawd: the same Clawd, smaller
+const MINI_IN = Math.floor((SPRITE_W - MINI_W) / 2) // a mini centered under Clawd
 const TICK_MS = 66 // ~15 fps
 const SLEEP_AFTER_STEPS = Math.round((3 * 60 * 1000) / TICK_MS)
 const DEFAULT = 0x01000000 // terminal default color, also "transparent pixel"
@@ -238,7 +240,7 @@ function startAct(kind: ActKind, command: string, ticker: Seg[] = []): number {
   if (act && !keep) endScene()
   if (kind === 'agent') {
     // the clone splits off Clawd's side in a puff of sparks
-    minions.push({ id, x: x + dir * 3, dir: dir, phase: 'out' })
+    minions.push({ id, x: x + MINI_IN + dir * 3, dir: dir, phase: 'out' })
     emitSparks(dir > 0 ? x + SPRITE_W + 1 : x - 2, GROUND - 6, 6)
   }
   const side = keep ? keep.side : dir
@@ -295,7 +297,7 @@ function finishAct(id: number, ok: boolean, kind: ActKind, command: string, labe
   const minion = minions.find(m => m.id === id)
   if (minion) {
     minion.phase = 'back'
-    minion.x = minion.dir === 1 ? cols + 2 : -SPRITE_W - 2
+    minion.x = minion.dir === 1 ? cols + 2 : -MINI_W - 2
     minion.dir = minion.dir === 1 ? -1 : 1
   }
   if (!ok) {
@@ -501,9 +503,9 @@ function simulate() {
   minions = minions.filter(m => {
     if (m.phase === 'out') {
       m.x += m.dir * 1.1
-      if (m.x < -SPRITE_W - 1 || m.x > cols + 1) m.phase = 'away'
+      if (m.x < -MINI_W - 1 || m.x > cols + 1) m.phase = 'away'
     } else if (m.phase === 'back') {
-      const target = x // merges back into Clawd
+      const target = x + MINI_IN // merges back into Clawd
       m.dir = target > m.x ? 1 : -1
       m.x += m.dir * 1.1
       if (Math.abs(m.x - target) < 1.5) {
@@ -634,34 +636,32 @@ function paint(): string {
     }
   }
 
-  // ----- agents' Clawds: the very same Clawd, running its errand -----
+  // ----- agents' Clawds: a small copy of Clawd, running its errand -----
+  // body 7 x 3, one-pixel arms and eyes, four legs
   for (const m of minions) {
     if (m.phase === 'away') continue
     const mx = Math.round(m.x)
-    const mt = GROUND - 5
+    const mt = GROUND - 3
     const stride = Math.floor(step / 2) % 4
-    for (let i = 0; i < 9; i++) set(mx + 5 - 4 + i, SHADOW_ROW, C.shadow)
-    LEGS.forEach((lx, i) => {
+    for (let i = 0; i < 5; i++) set(mx + 2 + i, SHADOW_ROW, C.shadow)
+    ;[2, 3, 5, 6].forEach((lx, i) => {
       const lifted = (stride === 0 && i % 2 === 0) || (stride === 2 && i % 2 === 1)
-      set(mx + lx + (lifted ? m.dir : 0), mt + 5, C.leg)
+      set(mx + lx + (lifted ? m.dir : 0), mt + 3, C.leg)
     })
-    for (let yy = 0; yy < 5; yy++) {
-      for (let xx = 1; xx < 10; xx++) {
+    for (let yy = 0; yy < 3; yy++) {
+      for (let xx = 1; xx < 8; xx++) {
         let color = C.body
-        if (yy === 4 || xx === 9) color = C.dark
+        if (yy === 2 || xx === 7) color = C.dark
         else if (yy === 0 || xx === 1) color = C.light
         set(mx + xx, mt + yy, color)
       }
     }
     const swing = Math.floor(step / 2) % 2
-    set(mx, mt + 2 - swing, C.body)
-    set(mx, mt + 3 - swing, C.dark)
-    set(mx + 10, mt + 1 + swing, C.body)
-    set(mx + 10, mt + 2 + swing, C.dark)
-    set(mx + 2, mt + 3, C.blush)
-    set(mx + 8, mt + 3, C.blush)
-    openEye(mx + 3 + m.dir, mt + 1)
-    openEye(mx + 7 + m.dir, mt + 1)
+    set(mx, mt + 1 + swing, C.body)
+    set(mx + 8, mt + 2 - swing, C.body)
+    const ex = m.dir > 0 ? 1 : 0
+    set(mx + 2 + ex, mt + 1, C.eye)
+    set(mx + 5 + ex, mt + 1, C.eye)
   }
 
   // shadow on the ground, shrinking as Clawd rises
@@ -812,8 +812,23 @@ function paint(): string {
     text(sx + 5, Math.floor((top - 2) / 2), at(SPIN.slice(0, 6), f), at([0x7a4a3a, 0xb5583d, 0xd77757, 0xeb9a7e, 0xf6b79c, 0xffffff], f))
   }
 
+  // where the failure line sits: beside the rain cloud, never under it
+  const tickerUp = !!a && a.ticker.length > 0
+  let failStart = -1
+  let failChars: Seg[] = []
+  if (banner?.kind === 'fail' && !tickerUp) {
+    for (const [s, color] of banner.segs) for (const ch of s) failChars.push([ch, color])
+    failChars = failChars.slice(0, 26)
+    const right = sx + 13
+    const left = sx - 1 - failChars.length
+    failStart = right + failChars.length <= w ? right : left >= 0 ? left : Math.max(0, Math.min(w - failChars.length, sx + 5 - Math.floor(failChars.length / 2)))
+  }
+  // the cloud shares the top line with the text: it waits while a ticker holds the
+  // line, and stays away when there is no room for the failure beside it
+  const cloudFits = failStart < 0 || failStart >= sx + 13 || failStart + failChars.length <= sx
+
   // ----- rain cloud over a failure -----
-  if (rainT > 0) {
+  if (rainT > 0 && !tickerUp && cloudFits) {
     const cx = sx + 1
     const cy = Math.max(0, top - 4)
     const drift = Math.round(Math.sin(step / 6))
@@ -882,12 +897,8 @@ function paint(): string {
     const b = banner
     if (b.kind === 'fail') {
       // a red line beside the rain cloud, naming what failed
-      const chars: Seg[] = []
-      for (const [s, color] of b.segs) for (const ch of s) chars.push([ch, color])
-      const shown = chars.slice(0, 26)
-      const right = sx + 12
-      const left = sx - 1 - shown.length
-      const start = right + shown.length <= w ? right : left >= 0 ? left : Math.max(0, Math.min(w - shown.length, sx + 5 - Math.floor(shown.length / 2)))
+      const shown = failChars
+      const start = failStart
       const pulse = b.t < 12 && Math.floor(b.t / 2) % 2 === 1
       shown.forEach(([ch, color], i) => text(start + i, 0, ch, i === 0 && pulse ? 0xffffff : color))
     } else {
