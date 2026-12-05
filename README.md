@@ -12,14 +12,14 @@ module, no dependencies, nothing leaves your machine.
 
 | Tool | Scene |
 | --- | --- |
-| **Bash** | A little macOS terminal (traffic lights and all) drops in. The real command types itself out in green, a braille spinner runs while it executes, then `✓` or `✗`. Clawd hammers the keys. |
-| **Edit** | A sheet of paper with syntax-coloured code. A line flashes red and is deleted, a new one types in on a green background: a live diff. The pencil follows the cursor and code glyphs `{ } ; < >` fly off. |
-| **Write** | The same page, written line by line and scrolling as it fills. |
-| **Read** | Clawd holds an open book; a highlight follows the line being read and pages turn. |
+| **Bash** | The command types itself out in green over Clawd's head and flows past when it's long; a braille spinner runs, then `✓` or `✗`. Clawd taps away at the keys. |
+| **Edit** | The file's name and the change over Clawd's head: `✎ Header.tsx −2 +5`, removed lines in red, added in green. Clawd writes in the air. |
+| **Write** | The new file's name and its size: `✚ CHANGELOG.md +42`. |
+| **Read** | The file's name over Clawd's head, a highlight sliding along it while Clawd's eyes scan back and forth. |
 | **Grep / Glob** | Clawd strolls around with a magnifying glass, `?` popping up as it searches, and a golden `!` with sparks when it finds something. |
 | **WebFetch / WebSearch** | An antenna sprouts from Clawd's head, its tip blinking; signal waves `( )` ripple out and green data bits fly back in. |
-| **Agent** | Clawd waves off a mini Clawd that runs out of frame, and comes back from the other side when the sub-agent is done. Parallel agents, parallel minis. |
-| **TodoWrite / TaskCreate / TaskUpdate** | A clipboard board with the task list: `✓` done, a spinning `◐◓◑◒` for the one in progress, `○` pending. |
+| **Agent** | An exact copy of Clawd splits off its side in a puff of sparks, runs off on the errand, and runs back to merge into it when the sub-agent is done. Parallel agents, parallel clones. |
+| **TodoWrite / TaskCreate / TaskUpdate** | The task list as one line over Clawd's head: `✓✓◐○○ 2/5 · Adding tests`, a spinning `◐` for the task in progress. Each finished task sparkles; Clawd points up at the list. |
 | **Anything else** | Clawd holds up a spinning Claude star `✻`. |
 
 Between tools Clawd runs back and forth leaving a trail of spinner sparks, and now and
@@ -28,8 +28,8 @@ then stops to "ponder", growing a star `· ✢ ✳ ✶ ✻ ✽` above its head.
 ### Reactions
 
 - **Tool succeeded:** a small nod.
-- **Tool failed:** a grey rain cloud drifts over Clawd's head; it droops and closes its eyes.
-- **`git commit` succeeded:** fireworks.
+- **Tool failed:** the line ends in a red `✗`; Clawd jumps, then slumps under a rain cloud next to a red line naming what failed (`✗ npm run lint`).
+- **`git commit` succeeded:** a new node pops onto a little git graph over Clawd's head with the commit's hash and branch (`●─●─●─◉ a3f9c2e main`), and Clawd jumps for joy.
 - **Tests passed** (a Bash command with `test`, `jest`, `vitest`, `pytest`…): a confetti dance. Failed tests mean a longer rain.
 - **Turn finished:** three happy jumps and a burst of confetti.
 - **Turn interrupted:** Clawd sits down.
@@ -67,8 +67,8 @@ then **Plugins → Add marketplace** with `ahmetatar/clawd-band`, then **Add plu
 - **A truecolor terminal** (iTerm2, Ghostty, WezTerm, Kitty, the VS Code terminal…) looks best.
 - **Light on the machine.** About 15 frames a second while awake, about 5 while asleep,
   none while collapsed.
-- **The Bash scene shows the actual command** on the little screen. It's only drawn in your
-  own terminal, but keep it in mind when screen sharing.
+- **The tickers show the actual command and file names** over Clawd's head. They're only drawn in
+  your own terminal, but keep it in mind when screen sharing.
 - Built and tested on Claude Code 2.1.337.
 
 ## Developing
@@ -82,6 +82,13 @@ claude plugin test ./clawd-band      # run hooks/*.test.tsx
 
 Everything lives in `hooks/register.tsx`: the simulation (`simulate`), the pixel renderer
 (`paint`) and the hooks that feed it.
+
+`preview/index.html` is a gallery of every scene, animated by that same code in the browser.
+Open it locally, and rebuild it after changing the mod:
+
+```sh
+bun preview/build.ts
+```
 
 ## License
 

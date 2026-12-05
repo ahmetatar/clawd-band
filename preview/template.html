@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>clawd-band · scene gallery</title>
+<style>
+  :root {
+    --bg: #0d0d10;
+    --panel: #17171c;
+    --panel-2: #1d1d23;
+    --line: #2a2a32;
+    --text: #ecebe8;
+    --muted: #9a98a3;
+    --clawd: #d77757;
+    --clawd-soft: #eb9a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.55 ui-sans-serif, -apple-system, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, rgba(215, 119, 87, 0.16), transparent 60%),
+      radial-gradient(900px 400px at 100% 0%, rgba(127, 178, 240, 0.08), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  main { max-width: 1840px; margin: 0 auto; padding: 64px 28px 96px; }
+  header { margin-bottom: 56px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffb79c;
+    padding: 8px 13px; border: 1px solid rgba(215, 119, 87, 0.55); border-radius: 999px;
+    background: rgba(215, 119, 87, 0.16);
+  }
+  h1 {
+    font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.03em;
+    margin: 20px 0 14px; font-weight: 700;
+  }
+  h1 span { color: var(--clawd); }
+  .lede { color: var(--muted); font-size: 17px; max-width: 680px; margin: 0; }
+  .lede code, p code {
+    font: 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+  }
+  section { margin-top: 56px; }
+  section > h2 {
+    display: flex; align-items: baseline; gap: 12px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 18px;
+  }
+  section > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); transform: translateY(-4px); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 20px; }
+  .card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.6);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: rgba(215, 119, 87, 0.45); }
+  .screen {
+    position: relative; display: flex; justify-content: center;
+    padding: 46px 18px 20px; background: #16161b; border-bottom: 1px solid var(--line);
+  }
+  .screen::before {
+    content: ""; position: absolute; top: 13px; left: 16px; width: 10px; height: 10px; border-radius: 50%;
+    background: #ff5f57; box-shadow: 16px 0 0 #febc2e, 32px 0 0 #28c840;
+  }
+  canvas { display: block; image-rendering: pixelated; }
+  .meta { padding: 16px 20px 20px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .tag {
+    font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--clawd-soft);
+    background: rgba(215, 119, 87, 0.1); border: 1px solid rgba(215, 119, 87, 0.25);
+    padding: 3px 8px; border-radius: 7px; white-space: nowrap;
+  }
+  .meta p { color: var(--muted); margin: 8px 0 0; }
+  .install {
+    margin-top: 72px; padding: 26px 28px; border-radius: 16px;
+    border: 1px solid rgba(215, 119, 87, 0.3);
+    background: linear-gradient(135deg, rgba(215, 119, 87, 0.12), rgba(215, 119, 87, 0.02));
+  }
+  .install h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+  .install p { margin: 0 0 16px; color: var(--muted); }
+  pre {
+    margin: 0; padding: 14px 16px; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line);
+    font: 14px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); overflow-x: auto;
+  }
+  pre .p { color: var(--clawd); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--clawd-soft); }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .screen { overflow-x: auto; justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">✻ clawd-band</span>
+    <h1>Every scene <span>Clawd</span> plays</h1>
+    <p class="lede">
+      A tiny pixel Clawd lives above the Claude Code prompt and acts out what Claude is doing.
+      Each card below runs the mod's own simulation and renderer, drawn the way your terminal draws it:
+      half-block pixels, 15 frames a second.
+    </p>
+  </header>
+
+  <section>
+    <h2>While a tool runs</h2>
+    <div class="grid" id="tools"></div>
+  </section>
+
+  <section>
+    <h2>Reactions</h2>
+    <div class="grid" id="reactions"></div>
+  </section>
+
+  <section>
+    <h2>When you're idle</h2>
+    <div class="grid" id="idle"></div>
+  </section>
+
+  <div class="install">
+    <h2>Get Clawd</h2>
+    <p>At the prompt of a Claude Code terminal session, then answer <code>y</code> and pick the user scope:</p>
+    <pre><span class="p">❯</span> /plugin install clawd-band --marketplace ahmetatar/clawd-band</pre>
+  </div>
+
+  <footer>
+    <a href="https://github.com/ahmetatar/clawd-band">github.com/ahmetatar/clawd-band</a> · MIT ·
+    an unofficial fan mod of Claude Code's mascot.
+  </footer>
+</main>
+<script type="module">/*__APP__*/</script>
+</body>
+</html>

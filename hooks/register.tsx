@@ -36,10 +36,8 @@ const BRAILLE = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', 
 const MOON = ['◐', '◓', '◑', '◒']
 const CONFETTI = ['✦', '✧', '•', '*', '+', '·']
 const CONFETTI_COLORS = [0xd77757, 0xf4c430, 0x7fb2f0, 0x9bd39b, 0xe88fb8, 0xeb9a7e]
-const SYNTAX = [0x8a4bd6, 0x2f74d0, 0x2c9a4a, 0xd77757, 0xb08800, 0x8a8a96]
-const CODE_GLYPHS = ['{', '}', '(', ')', ';', '=', '<', '>', '/', '*']
-const CODE_COLORS = [0xc678dd, 0x61afef, 0x98c379, 0xe5c07b, 0xe06c75]
 const LEGS = [2, 4, 6, 8]
+const INK = { green: 0x7ee787, red: 0xff6b6b, ok: 0x3fdc6a, pen: 0xf4c430, page: 0x9fd8ff }
 
 const TEST_RE = /\b(test|tests|jest|vitest|pytest|mocha|rspec|phpunit|ctest)\b/
 const COMMIT_RE = /\bgit\s+commit\b/
@@ -54,6 +52,7 @@ type Mode =
   | 'ponder'
   | 'party'
   | 'dance'
+  | 'cheer'
   | 'sleep'
   | 'sit'
   | 'act'
@@ -62,12 +61,15 @@ type Act = {
   id: number
   kind: ActKind
   t: number
+  age: number // steps since the prop appeared, across same-kind calls
   endT: number | null
   ok: boolean | null
   command: string
+  ticker: Seg[] // what scrolls over Clawd's head
   seed: number
   side: 1 | -1
 }
+type Seg = [text: string, color: number]
 type Particle = {
   x: number
   y: number
@@ -81,7 +83,6 @@ type Particle = {
   fade?: readonly number[]
   glyphs?: readonly string[]
   wiggle?: boolean
-  burst?: number // a rocket: bursts in this color when it dies
 }
 type Minion = { id: number; x: number; dir: 1 | -1; phase: 'out' | 'away' | 'back' }
 type TaskStatus = 'pending' | 'in_progress' | 'completed'
@@ -120,15 +121,16 @@ let pendingParty = false
 let minions: Minion[] = []
 let rainT = 0
 let nodT = 0
-let fireworks = 0
-let fireworkGap = 0
+// a line over Clawd's head after a tool answered: a failure, or a fresh commit
+type Banner = { kind: 'fail' | 'commit'; segs: Seg[]; t: number; ttl: number }
+let banner: Banner | null = null
 let taskSeq = 0
-const tasks = new Map<string, TaskStatus>()
-let shownTasks: TaskStatus[] = []
+const tasks = new Map<string, { status: TaskStatus; label: string }>()
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!
 const grounded = () => alt <= 0 && vh === 0
+const dim = (c: number) => (c === DEFAULT ? DEFAULT : (c >> 1) & 0x7f7f7f)
 const at = <T,>(xs: readonly T[], f: number): T => xs[Math.max(0, Math.min(xs.length - 1, Math.floor(f * xs.length)))]!
 
 function setMode(m: Mode, t = 0) {
@@ -156,9 +158,9 @@ function emitConfetti(px: number, py: number, n: number) {
     spawn({
       x: px,
       y: py,
-      vx: rand(-1.6, 1.6),
-      vy: rand(-2.4, -0.9),
-      g: 0.12,
+      vx: rand(-1.4, 1.4),
+      vy: rand(-1.3, -0.4),
+      g: 0.09,
       glyph: pick(CONFETTI),
       color: pick(CONFETTI_COLORS),
       life: Math.round(rand(28, 46)),
@@ -178,52 +180,6 @@ function emitDust(px: number, py: number, n: number) {
       life: Math.round(rand(6, 10)),
     })
   }
-}
-
-function burst(px: number, py: number, color: number) {
-  const n = 12
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2
-    const s = rand(0.9, 1.3)
-    spawn({
-      x: px,
-      y: py,
-      vx: Math.cos(a) * s * 1.6,
-      vy: Math.sin(a) * s,
-      g: 0.04,
-      glyph: pick(['✦', '*', '+', '·', '✧']),
-      color,
-      fade: [0xffffff, color, color, 0x6a6a72],
-      life: Math.round(rand(14, 20)),
-    })
-  }
-  spawn({ x: px, y: py, glyph: '✺', color: 0xffffff, life: 3 })
-}
-
-// A small seeded generator, so a scene's code lines stay put frame to frame
-function rng(seed: number) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-// One line of code on the page: [x offset, length, color] segments within 8 pixels
-function codeLine(seed: number, i: number): [number, number, number][] {
-  const r = rng(seed * 31 + i * 7919)
-  const segs: [number, number, number][] = []
-  let cx = Math.floor(r() * 3)
-  while (cx < 8) {
-    const len = Math.min(8 - cx, 1 + Math.floor(r() * 3))
-    segs.push([cx, len, SYNTAX[Math.floor(r() * SYNTAX.length)]!])
-    cx += len + (r() < 0.45 ? 1 : 0)
-    if (r() < 0.2) break
-  }
-  return segs
 }
 
 // ---------- behaviour ----------
@@ -275,45 +231,30 @@ function land() {
   if (mode === 'party' && impact > 1) emitConfetti(x + 5, GROUND - 6, 6)
 }
 
-function propWidth(kind: ActKind): number {
-  switch (kind) {
-    case 'bash':
-      return 14
-    case 'edit':
-    case 'write':
-      return 11
-    case 'todo':
-      return Math.min(10, Math.max(3, shownTasks.length)) * 2 + 1
-    default:
-      return 0
-  }
-}
-
-// The side a scene's prop goes on: where it fits, facing it
-function chooseSide(width: number): 1 | -1 {
-  if (width === 0) return dir
-  const right = cols - (x + SPRITE_W + 2)
-  const left = x - 2
-  if (dir === 1 && right >= width) return 1
-  if (dir === -1 && left >= width) return -1
-  if (right >= width) return 1
-  if (left >= width) return -1
-  x = Math.max(0, cols - SPRITE_W - 2 - width)
-  return 1
-}
-
-function propX(a: Act): number {
-  const width = propWidth(a.kind)
-  return a.side === 1 ? Math.round(x) + SPRITE_W + 2 : Math.round(x) - 2 - width
-}
-
-function startAct(kind: ActKind, command: string): number {
+function startAct(kind: ActKind, command: string, ticker: Seg[] = []): number {
   const id = ++actSeq
-  if (act) endScene()
-  if (kind === 'agent') minions.push({ id, x: dir > 0 ? x + SPRITE_W : x - 5, dir: dir, phase: 'out' })
-  const side = chooseSide(propWidth(kind))
+  // the same kind of tool again keeps its prop up instead of dropping a new one
+  const keep = act && act.kind === kind ? act : null
+  if (act && !keep) endScene()
+  if (kind === 'agent') {
+    // the clone splits off Clawd's side in a puff of sparks
+    minions.push({ id, x: x + dir * 3, dir: dir, phase: 'out' })
+    emitSparks(dir > 0 ? x + SPRITE_W + 1 : x - 2, GROUND - 6, 6)
+  }
+  const side = keep ? keep.side : dir
   dir = side
-  act = { id, kind, t: 0, endT: null, ok: null, command, seed: id * 977 + Math.floor(Math.random() * 1000), side }
+  act = {
+    id,
+    kind,
+    t: 0,
+    age: keep ? keep.age : 0,
+    endT: null,
+    ok: null,
+    command,
+    ticker,
+    seed: keep ? keep.seed : id * 977 + Math.floor(Math.random() * 1000),
+    side,
+  }
   if (alt > 0 || vh > 0) {
     alt = 0
     vh = 0
@@ -323,22 +264,30 @@ function startAct(kind: ActKind, command: string): number {
 }
 
 function endScene() {
-  if (!act) return
-  const width = propWidth(act.kind)
-  if (width > 0) {
-    const px = propX(act)
-    for (let i = 0; i < width; i += 2) emitDust(px + i, GROUND - rand(0, 5), 1)
-  }
   act = null
 }
 
-function bashTyped(a: Act): number {
-  const len = a.command.length
-  const fast = a.endT === null ? 0 : (a.t - a.endT) * 6
-  return Math.min(len, Math.floor(a.t * 1.4 + fast))
+// where the commit graph starts so it sits centered over Clawd
+function commitStart(): number {
+  let n = 8
+  for (const [text] of banner?.segs ?? []) n += [...text].length
+  return Math.max(0, Math.min(cols - n, Math.round(x) + 5 - Math.floor(n / 2)))
 }
 
-function finishAct(id: number, ok: boolean, kind: ActKind, command: string) {
+function tickerLength(a: Act): number {
+  let n = 0
+  for (const [text] of a.ticker) n += [...text].length
+  return n
+}
+
+// how much of the ticker has typed itself out; it hurries once the tool answered
+function tickerTyped(a: Act): number {
+  if (a.kind === 'read' || a.kind === 'todo') return tickerLength(a) // a name or a list appears whole
+  const fast = a.endT === null ? 0 : (a.t - a.endT) * 6
+  return Math.min(tickerLength(a), Math.floor(a.t * 1.4 + fast))
+}
+
+function finishAct(id: number, ok: boolean, kind: ActKind, command: string, label = '', output = '') {
   if (act && act.id === id) {
     act.endT = act.t
     act.ok = ok
@@ -346,23 +295,41 @@ function finishAct(id: number, ok: boolean, kind: ActKind, command: string) {
   const minion = minions.find(m => m.id === id)
   if (minion) {
     minion.phase = 'back'
-    minion.x = minion.dir === 1 ? cols + 2 : -6
+    minion.x = minion.dir === 1 ? cols + 2 : -SPRITE_W - 2
     minion.dir = minion.dir === 1 ? -1 : 1
   }
   if (!ok) {
-    rainT = kind === 'bash' && TEST_RE.test(command) ? 90 : 50
+    rainT = (kind === 'bash' && TEST_RE.test(command) ? 90 : 60) + ACT_HOLD
+    show({ kind: 'fail', segs: [['✗ ', INK.red], [label || command || kind, 0xff9b9b]], t: 0, ttl: rainT - ACT_HOLD }, id)
+    vh = 1.6 // a startled jump before the slump
     return
   }
   nodT = 6
   if (kind === 'bash' && COMMIT_RE.test(command)) {
-    fireworks = 4
-    fireworkGap = 0
+    // `[main a3f9c2e] message` is the first line git prints for a commit
+    const m = /\[([^\s\]]+)(?: \(root-commit\))? ([0-9a-f]{7,40})\]/.exec(output)
+    const segs: Seg[] = [[m ? m[2]!.slice(0, 7) : 'commit', 0xf4c430]]
+    if (m) segs.push([' ' + m[1]!, 0x7fb2f0])
+    show({ kind: 'commit', segs, t: 0, ttl: 60 }, id)
   }
   if (kind === 'bash' && TEST_RE.test(command)) {
     pendingDance = true
   }
 }
 let pendingDance = false
+let queuedBanner: Banner | null = null
+
+// a banner waits for its tool's ticker to finish, then takes the line over Clawd's head
+function show(b: Banner, id: number) {
+  if (act && act.id === id) queuedBanner = b
+  else {
+    banner = b
+    if (b.kind === 'commit') {
+      hops = 2
+      setMode('cheer', 40)
+    }
+  }
+}
 
 function simulate() {
   step++
@@ -371,6 +338,12 @@ function simulate() {
   if (blink > 0) blink--
   else if (mode !== 'sleep' && Math.random() < 0.018) blink = 3
   if (rainT > 0) rainT--
+  if (banner && !(act && act.ticker.length > 0)) {
+    if (banner.kind === 'commit' && banner.t === 10) {
+      emitSparks(commitStart() + 6, 1, 10, [0xffffff, 0x9cf2b0, 0x3fdc6a, 0x2c9a4a, 0x1f5f33])
+    }
+    if (++banner.t >= banner.ttl) banner = null
+  }
   if (nodT > 0) nodT--
 
   if (alt > 0 || vh > 0) {
@@ -381,11 +354,19 @@ function simulate() {
 
   if (act) {
     act.t++
+    act.age++
     if (mode !== 'act') setMode('act')
-    const typedDone = act.kind !== 'bash' || bashTyped(act) >= act.command.length
+    const typedDone = tickerTyped(act) >= tickerLength(act)
     if (act.endT !== null && act.t - act.endT >= ACT_HOLD && act.t >= ACT_MIN && typedDone) {
       endScene()
-      if (pendingDance) {
+      if (queuedBanner) {
+        banner = queuedBanner
+        queuedBanner = null
+      }
+      if (banner?.kind === 'commit' && banner.t === 0) {
+        hops = 2
+        setMode('cheer', 40)
+      } else if (pendingDance) {
         pendingDance = false
         emitConfetti(x + 5, GROUND - 7, 12)
         setMode('dance', 48)
@@ -427,10 +408,10 @@ function simulate() {
       look = dir
       if (step % 2 === 0) {
         spawn({
-          x: x + (dir > 0 ? 0 : SPRITE_W - 1),
-          y: GROUND - 3 - alt + rand(-1, 1),
+          x: x + (dir > 0 ? -1 : SPRITE_W),
+          y: GROUND - 1 - alt + rand(-1, 1),
           vx: -dir * rand(0.2, 0.7),
-          vy: rand(-0.35, -0.05),
+          vy: rand(-0.12, 0),
           glyph: '·',
           glyphs: SPIN.slice(0, 6),
           color: SPARK_FADE[0]!,
@@ -469,6 +450,7 @@ function simulate() {
       break
     case 'party':
       look = 0
+      if (step % 5 === 0) emitConfetti(x + 5, GROUND - 6, 4)
       if (grounded() && hops > 0) {
         hops--
         vh = 1.6
@@ -479,7 +461,15 @@ function simulate() {
     case 'dance':
       look = Math.floor(step / 6) % 2 ? 1 : -1
       if (grounded() && modeT > 4 && step % 6 === 0) vh = 1.2
-      if (step % 9 === 0) emitConfetti(x + 5, GROUND - 6, 2)
+      if (step % 4 === 0) emitConfetti(x + 5, GROUND - 6, 3)
+      if (modeT <= 0 && grounded()) nextIdle()
+      break
+    case 'cheer':
+      look = 0
+      if (grounded() && hops > 0) {
+        hops--
+        vh = 1.7
+      }
       if (modeT <= 0 && grounded()) nextIdle()
       break
     case 'sit':
@@ -511,13 +501,14 @@ function simulate() {
   minions = minions.filter(m => {
     if (m.phase === 'out') {
       m.x += m.dir * 1.1
-      if (m.x < -7 || m.x > cols + 2) m.phase = 'away'
+      if (m.x < -SPRITE_W - 1 || m.x > cols + 1) m.phase = 'away'
     } else if (m.phase === 'back') {
-      const target = x + 3
+      const target = x // merges back into Clawd
       m.dir = target > m.x ? 1 : -1
       m.x += m.dir * 1.1
       if (Math.abs(m.x - target) < 1.5) {
-        emitSparks(m.x + 2, GROUND - 3, 6)
+        emitSparks(x - 1, GROUND - 6, 5)
+        emitSparks(x + SPRITE_W, GROUND - 6, 5)
         jump(1.2)
         return false
       }
@@ -525,28 +516,13 @@ function simulate() {
     return true
   })
 
-  // fireworks after a commit
-  if (fireworks > 0 && --fireworkGap <= 0) {
-    fireworks--
-    fireworkGap = Math.round(rand(6, 12))
-    const color = pick([0xff6b6b, 0xf4c430, 0x7fd6f0, 0x9bd39b, 0xe88fb8, 0xc678dd])
-    spawn({ x: x + 5 + rand(-18, 18), y: GROUND, vy: -0.95, glyph: '╿', glyphs: ['╿', '│', '╵', '·'], color: 0xffd9a0, life: Math.round(rand(6, 8)), burst: color })
-  }
-
-  const born: Particle[] = []
   parts = parts.filter(p => {
     p.life--
     p.vy += p.g
     p.x += p.vx + (p.wiggle ? Math.sin(p.life / 4) * 0.25 : 0)
     p.y += p.vy
-    if (p.life <= 0 && p.burst !== undefined) {
-      const before = parts.length
-      burst(p.x, p.y, p.burst)
-      born.push(...parts.splice(before))
-    }
     return p.life > 0 && p.y > -3 && p.y < H + 2 && p.x > -2 && p.x < cols + 2
   })
-  parts.push(...born)
   if (parts.length > 220) parts = parts.slice(-220)
 }
 
@@ -557,10 +533,13 @@ function sceneStep(a: Act) {
       const speed = 0.25
       x += dir * speed
       dist += speed
+      // keep the magnifier on screen
+      if (x < 6) dir = 1
+      else if (x > cols - SPRITE_W - 6) dir = -1
       a.side = dir
       look = dir
       if (a.t % 14 === 0) {
-        spawn({ x: x + (dir > 0 ? 14 : -4), y: GROUND - 4, vy: -0.2, glyph: '?', color: 0x9aa4b8, life: 14 })
+        spawn({ x: x + (dir > 0 ? 17 : -7), y: GROUND - 6, vy: -0.2, glyph: '?', color: 0x9aa4b8, life: 14 })
       }
       if (a.ok === true && a.t === (a.endT ?? -1) + 1) {
         spawn({ x: x + 5, y: GROUND - 9, vy: -0.15, glyph: '!', color: 0xf4c430, life: 20 })
@@ -573,7 +552,7 @@ function sceneStep(a: Act) {
       const tipX = Math.round(x) + 5
       if (a.t % 4 === 0) {
         for (const s of [1, -1] as const) {
-          spawn({ x: tipX + s * 2, y: GROUND - 8, vx: s * 0.9, glyph: s > 0 ? ')' : '(', color: WAVE_FADE[0]!, fade: WAVE_FADE, life: 14 })
+          spawn({ x: tipX + s * 2, y: GROUND - 8, vx: s, glyph: s > 0 ? ')' : '(', color: WAVE_FADE[0]!, fade: WAVE_FADE, life: 14 })
         }
       }
       if (a.t % 5 === 0 && a.endT === null) {
@@ -582,24 +561,10 @@ function sceneStep(a: Act) {
       }
       break
     }
-    case 'edit':
-    case 'write': {
-      look = d
-      if (a.t % 4 === 0 && a.endT === null) {
-        const px = propX(a)
-        spawn({
-          x: px + 5,
-          y: 2,
-          vx: d * rand(0.2, 0.6),
-          vy: rand(-0.4, -0.1),
-          g: 0.02,
-          glyph: pick(CODE_GLYPHS),
-          color: pick(CODE_COLORS),
-          life: 18,
-        })
-      }
+    case 'read':
+      // eyes scan back and forth along the line
+      look = Math.floor(a.t / 5) % 2 ? 1 : -1
       break
-    }
     case 'todo': {
       look = d
       break
@@ -656,16 +621,47 @@ function paint(): string {
   // body rows 0..4, legs row 5
   const top = GROUND - 5 - bob - lift
   const a = mode === 'act' ? act : null
-  // a prop drops in at the start of a scene
-  const drop = a ? Math.max(0, 8 - a.t * 2) : 0
 
-  // ----- props standing beside Clawd -----
-  if (a && (a.kind === 'bash' || a.kind === 'edit' || a.kind === 'write' || a.kind === 'todo')) {
-    const bx = propX(a)
-    const dy = -drop
-    if (a.kind === 'bash') drawTerminal(a, bx, dy)
-    else if (a.kind === 'todo') drawBoard(a, bx, dy)
-    else drawPage(a, bx, dy)
+  // an open eye, one pixel wide and one and a half tall, drawn with partial blocks
+  const openEye = (cx: number, y: number) => {
+    if (cx < 0 || cx >= w || y < 0 || y + 1 >= H) return
+    const r = Math.floor(y / 2)
+    if (y % 2 === 0) {
+      eyeCells.set(r * w + cx, { cp: 0x2586, bgFrom: y * w + cx }) // ▆ lower 3/4
+    } else {
+      eyeCells.set(r * w + cx, { cp: 0x2582, bgFrom: (y - 1) * w + cx }) // ▂ lower 1/4
+      eyeCells.set((r + 1) * w + cx, { cp: 0x2580, bgFrom: (y + 2) * w + cx }) // ▀ upper half
+    }
+  }
+
+  // ----- agents' Clawds: the very same Clawd, running its errand -----
+  for (const m of minions) {
+    if (m.phase === 'away') continue
+    const mx = Math.round(m.x)
+    const mt = GROUND - 5
+    const stride = Math.floor(step / 2) % 4
+    for (let i = 0; i < 9; i++) set(mx + 5 - 4 + i, SHADOW_ROW, C.shadow)
+    LEGS.forEach((lx, i) => {
+      const lifted = (stride === 0 && i % 2 === 0) || (stride === 2 && i % 2 === 1)
+      set(mx + lx + (lifted ? m.dir : 0), mt + 5, C.leg)
+    })
+    for (let yy = 0; yy < 5; yy++) {
+      for (let xx = 1; xx < 10; xx++) {
+        let color = C.body
+        if (yy === 4 || xx === 9) color = C.dark
+        else if (yy === 0 || xx === 1) color = C.light
+        set(mx + xx, mt + yy, color)
+      }
+    }
+    const swing = Math.floor(step / 2) % 2
+    set(mx, mt + 2 - swing, C.body)
+    set(mx, mt + 3 - swing, C.dark)
+    set(mx + 10, mt + 1 + swing, C.body)
+    set(mx + 10, mt + 2 + swing, C.dark)
+    set(mx + 2, mt + 3, C.blush)
+    set(mx + 8, mt + 3, C.blush)
+    openEye(mx + 3 + m.dir, mt + 1)
+    openEye(mx + 7 + m.dir, mt + 1)
   }
 
   // shadow on the ground, shrinking as Clawd rises
@@ -707,7 +703,7 @@ function paint(): string {
     const d = a.side
     switch (a.kind) {
       case 'bash': {
-        const busy = a.endT === null || bashTyped(a) < a.command.length
+        const busy = a.endT === null || tickerTyped(a) < tickerLength(a)
         const tap = busy && Math.floor(step / 2) % 2
         flat(-1, tap ? -1 : 0)
         flat(1, tap ? 0 : -1)
@@ -718,7 +714,6 @@ function paint(): string {
         flat(d, a.endT === null ? (Math.floor(step / 3) % 2 ? -1 : -2) : -1)
         flat(other(d), 0)
         break
-      case 'read':
       case 'search':
         flat(d, -1)
         flat(other(d), 0)
@@ -738,14 +733,14 @@ function paint(): string {
         }
         break
       case 'tool':
-        up(-1)
-        up(1)
+        flat(d, -1)
+        flat(other(d), 0)
         break
       default:
         flat(-1, 0)
         flat(1, 0)
     }
-  } else if ((mode === 'party' && airborne) || mode === 'dance') {
+  } else if ((mode === 'party' && airborne) || mode === 'dance' || mode === 'cheer') {
     if (mode === 'dance' && Math.floor(step / 6) % 2) {
       up(-1)
       flat(1, 0)
@@ -781,31 +776,35 @@ function paint(): string {
   for (const ex of [3 + lx, 7 + lx]) {
     const cx = sx + ex
     if (mode === 'sleep' || mode === 'sit' || sad || blink > 0) {
+      // a closed eye: a short line, widening outward
+      const out = ex < 5 ? -1 : 1
       set(cx, top + 2, C.eye)
+      set(cx + out, top + 2, C.eye)
       continue
     }
-    const y = top + 1 // the eye spans pixels y + 0.5 .. y + 2
-    if (cx < 0 || cx >= w || y < 0 || y + 1 >= H) continue
-    const r = Math.floor(y / 2)
-    if (y % 2 === 0) {
-      eyeCells.set(r * w + cx, { cp: 0x2586, bgFrom: y * w + cx }) // ▆ lower 3/4
-    } else {
-      eyeCells.set(r * w + cx, { cp: 0x2582, bgFrom: (y - 1) * w + cx }) // ▂ lower 1/4
-      eyeCells.set((r + 1) * w + cx, { cp: 0x2580, bgFrom: (y + 2) * w + cx }) // ▀ upper half
-    }
+    openEye(cx, top + 1)
   }
 
   // ----- things Clawd holds -----
   if (a) {
     const d = a.side
-    if (a.kind === 'read') drawBook(a, d > 0 ? sx + SPRITE_W : sx - 7, top)
     if (a.kind === 'search') drawLens(d, sx, top)
     if (a.kind === 'web') drawAntenna(a, sx, top)
-    if ((a.kind === 'edit' || a.kind === 'write') && drop === 0) drawPencil(a, propX(a), d)
     if (a.kind === 'tool') {
-      const glyph = SPIN[Math.floor(step / 2) % SPIN.length]!
-      const row = Math.floor((top - 2) / 2)
-      text(sx + 5, row, glyph, at(SPARK_FADE, (step % 10) / 20))
+      // a pulsing pixel star held out in front
+      const cx = d > 0 ? sx + 13 : sx - 3
+      const cy = top + 1
+      // eight rays like the Claude star: long straight ones, short diagonals, pulsing
+      const bright = Math.floor(step / 4) % 2 === 0
+      set(cx, cy, 0xffffff)
+      for (let k = 1; k <= 2; k++) {
+        const color = k === 1 ? (bright ? 0xffffff : 0xf6b79c) : bright ? C.light : C.body
+        set(cx + k, cy, color)
+        set(cx - k, cy, color)
+        set(cx, cy + k, color)
+        set(cx, cy - k, color)
+      }
+      for (const [ox, oy] of [[1, 1], [-1, -1], [1, -1], [-1, 1]] as const) set(cx + ox, cy + oy, C.light)
     }
   }
   if (mode === 'ponder') {
@@ -821,27 +820,9 @@ function paint(): string {
     const cloudTop = [2, 3, 4, 6, 7]
     for (const c of cloudTop) set(cx + c + drift, cy, 0xc4c9d4)
     rect(cx + 1 + drift, cy + 1, 8, 1, 0x8d93a0)
-    if (step % 2 === 0) {
-      spawn({ x: cx + 1 + drift + Math.floor(rand(0, 8)), y: cy + 2, vy: 0.55, glyph: pick(['╷', '╎', '·']), color: 0x6fa8ff, life: Math.max(1, Math.round((top - cy) / 0.55)) })
+    {
+      spawn({ x: cx + 1 + drift + Math.floor(rand(0, 8)), y: cy + 2, vy: 0.55, glyph: pick(['╷', '╎', '·']), color: 0x6fa8ff, life: Math.max(1, Math.floor((top - cy - 3) / 0.55)) })
     }
-  }
-
-  // ----- mini Clawds -----
-  for (const m of minions) {
-    if (m.phase === 'away') continue
-    const mx = Math.round(m.x)
-    const legs = Math.floor(step / 2) % 2
-    const y0 = GROUND - 3
-    rect(mx + 1, y0, 3, 1, C.light)
-    set(mx, y0 + 1, C.body)
-    set(mx + 1, y0 + 1, C.eye)
-    set(mx + 2, y0 + 1, C.body)
-    set(mx + 3, y0 + 1, C.eye)
-    set(mx + 4, y0 + 1, C.body)
-    rect(mx + 1, y0 + 2, 3, 1, C.dark)
-    set(mx + (legs ? 1 : 2), y0 + 3, C.leg)
-    set(mx + (legs ? 3 : 4) - 1, y0 + 3, C.leg)
-    set(mx + 2, SHADOW_ROW, C.shadow)
   }
 
   // particles
@@ -852,170 +833,79 @@ function paint(): string {
     text(cx, cy, p.glyphs ? at(p.glyphs, age) : p.glyph, p.fade ? at(p.fade, age) : p.color)
   }
 
-  // ----- props -----
-  function drawTerminal(sc: Act, bx: number, dy: number) {
-    const frame = 0x4a4a5a
-    const screen = 0x16161c
-    rect(bx, 2 + dy, 14, 1, frame)
-    set(bx + 1, 2 + dy, 0xff5f57)
-    set(bx + 3, 2 + dy, 0xfebc2e)
-    set(bx + 5, 2 + dy, 0x28c840)
-    rect(bx, 3 + dy, 14, 4, frame)
-    rect(bx + 1, 3 + dy, 12, 4, screen)
-    rect(bx, 7 + dy, 14, 1, frame)
-    rect(bx + 5, 8 + dy, 4, 1, 0x3a3a46)
-    if (dy !== 0) return
-    // the command types itself out on the screen
-    const typed = bashTyped(sc)
-    const line = '$ ' + sc.command.slice(0, typed)
-    let status: [string, number]
-    if (typed < sc.command.length) status = [Math.floor(step / 3) % 2 ? '▌' : ' ', 0xe6edf3]
-    else if (sc.ok === null) status = [BRAILLE[step % BRAILLE.length]!, 0xf4c430]
-    else status = sc.ok ? ['✓', 0x3fdc6a] : ['✗', 0xff6b6b]
-    const chars = [...line]
-    const all: [string, number][] = chars.map((ch, i) => [ch, i === 0 ? C.body : 0x7ee787])
-    all.push([' ', 0x7ee787], status)
-    const view = all.slice(-12)
-    view.forEach(([ch, color], i) => text(bx + 1 + i, 2, ch, color, screen))
-  }
-
-  function drawPage(sc: Act, bx: number, dy: number) {
-    const paper = 0xf3efe4
-    // shadow, sheet, folded corner
-    rect(bx + 1, 8 + dy, 10, 1, 0x3e3a36)
-    rect(bx, 1 + dy, 10, 7, paper)
-    set(bx + 9, 1 + dy, DEFAULT)
-    set(bx + 8, 1 + dy, 0xd9d3c4)
-    set(bx + 9, 2 + dy, 0xd9d3c4)
-    const rows = 5 // code lines on pixel rows 2..6
-    if (sc.kind === 'write') {
-      const typed = Math.floor(sc.t * 0.9)
-      // which line is being written, and how far
-      let left = typed
-      let li = 0
-      while (left >= 8) {
-        left -= 8
-        li++
-      }
-      const first = Math.max(0, li - rows + 1)
-      for (let r = 0; r < rows; r++) {
-        const idx = first + r
-        if (idx > li) break
-        for (const [ox, len, color] of codeLine(sc.seed, idx)) {
-          for (let k = 0; k < len; k++) {
-            if (idx === li && ox + k >= left) continue
-            set(bx + 1 + ox + k, 2 + r + dy, color)
-          }
-        }
-      }
-      pencilAt = { x: bx + 1 + left, y: 2 + (li - first) + dy }
+  // ----- the ticker over Clawd's head: the command, the file, what changed -----
+  if (a && a.ticker.length > 0) {
+    const chars: Seg[] = []
+    for (const [s, color] of a.ticker) for (const ch of s) chars.push([ch, color])
+    const typed = tickerTyped(a)
+    const done = typed >= chars.length
+    let status: Seg | null = null
+    if (!done) status = Math.floor(step / 3) % 2 ? ['▌', INK.green] : null
+    else if (a.kind === 'todo') status = null
+    else if (a.ok === null) status = a.kind === 'bash' ? [BRAILLE[step % BRAILLE.length]!, 0xf4c430] : null
+    else status = a.ok ? ['✓', INK.ok] : ['✗', INK.red]
+    const shown = chars.slice(0, typed)
+    const width = Math.min(w, 32)
+    const flowing = done && shown.length + 2 > width
+    let view: Seg[]
+    if (!flowing) {
+      view = shown.length + 2 > width ? shown.slice(-(width - 2)) : shown
     } else {
-      // a diff: a line goes red and out, a green one types in
-      const cycle = Math.floor(sc.t / 40)
-      const ph = sc.t % 40
-      const target = 1 + (cycle % 3)
-      for (let r = 0; r < rows; r++) {
-        const y = 2 + r + dy
-        const segs = codeLine(sc.seed, r + (r === target ? cycle * 10 : 0))
-        if (r !== target) {
-          for (const [ox, len, color] of segs) rect(bx + 1 + ox, y, len, 1, color)
-          continue
-        }
-        if (ph < 10) {
-          const on = Math.floor(ph / 2) % 2 === 0
-          rect(bx, y, 10, 1, on ? 0xf6c9c6 : paper)
-          for (const [ox, len] of codeLine(sc.seed, r + 500 + cycle * 10)) rect(bx + 1 + ox, y, len, 1, 0xd1453b)
-          pencilAt = { x: bx + 8, y }
-        } else if (ph < 14) {
-          rect(bx, y, 10, 1, 0xf6c9c6)
-          pencilAt = { x: bx + 1, y }
-        } else {
-          const n = ph < 34 ? Math.floor((ph - 14) * 0.45) : 9
-          rect(bx, y, 10, 1, ph < 36 ? 0xcdeccf : paper)
-          for (const [ox, len, color] of segs) {
-            for (let k = 0; k < len; k++) if (ox + k < n) set(bx + 1 + ox + k, y, ph < 36 ? 0x2c9a4a : color)
-          }
-          pencilAt = { x: bx + 1 + Math.min(n, 8), y }
-        }
+      // too long to fit: the text flows past, right to left; the status stays put after it
+      const loop: Seg[] = [...shown, [' ', DEFAULT], [' ', DEFAULT], [' ', DEFAULT]]
+      const off = Math.floor(a.t / 2) % loop.length
+      view = Array.from({ length: width - 2 }, (_, i) => loop[(off + i) % loop.length]!)
+    }
+    const body = view.length
+    if (status) view = [...view, [' ', DEFAULT], status]
+    // anchored so typing grows rightward from a fixed start over Clawd
+    const span = Math.min(width, chars.length + 2)
+    const start = Math.max(0, Math.min(w - span, sx + 5 - Math.floor(span / 2)))
+    // reading: a highlight bar slides along the name, like eyes along a line
+    const sweep = a.kind === 'read' ? Math.floor(a.t / 2) % (view.length + 8) : -99
+    view.forEach(([glyph, color], i) => {
+      let ch = glyph
+      let c = color
+      let bg = DEFAULT
+      if (flowing && (i === 0 || i === body - 1)) c = dim(color)
+      if (a.kind === 'todo' && ch === '◐') ch = MOON[Math.floor(step / 3) % MOON.length]!
+      if (i >= 2 && Math.abs(i - sweep) <= 1) {
+        c = 0xffffff
+        bg = i === sweep ? 0x4f8fd0 : 0x35648f
+      }
+      text(start + i, 0, ch, c, bg)
+    })
+  }
+
+  // ----- a banner after a tool answered, when no ticker holds the line -----
+  if (banner && !(a && a.ticker.length > 0)) {
+    const b = banner
+    if (b.kind === 'fail') {
+      // a red line beside the rain cloud, naming what failed
+      const chars: Seg[] = []
+      for (const [s, color] of b.segs) for (const ch of s) chars.push([ch, color])
+      const shown = chars.slice(0, 26)
+      const right = sx + 12
+      const left = sx - 1 - shown.length
+      const start = right + shown.length <= w ? right : left >= 0 ? left : Math.max(0, Math.min(w - shown.length, sx + 5 - Math.floor(shown.length / 2)))
+      const pulse = b.t < 12 && Math.floor(b.t / 2) % 2 === 1
+      shown.forEach(([ch, color], i) => text(start + i, 0, ch, i === 0 && pulse ? 0xffffff : color))
+    } else {
+      // a little git graph: old commits, then the new one pops in with its hash and branch
+      const start = commitStart()
+      const old = Math.min(3, Math.floor(b.t / 3))
+      for (let i = 0; i < old; i++) text(start + i * 2, 0, '●─', 0x6e6a78)
+      if (b.t >= 10) {
+        const node = b.t < 14 ? '✺' : Math.floor(b.t / 4) % 2 ? '●' : '◉'
+        text(start + 6, 0, node, b.t < 14 ? 0xffffff : INK.ok)
+        const chars: Seg[] = []
+        for (const [s, color] of b.segs) for (const ch of s) chars.push([ch, color])
+        chars.slice(0, Math.max(0, (b.t - 13) * 2)).forEach(([ch, color], i) => text(start + 8 + i, 0, ch, color))
       }
     }
   }
 
-  function drawPencil(sc: Act, bx: number, d: 1 | -1) {
-    const tip = pencilAt ?? { x: bx + 4, y: 3 }
-    const wob = sc.endT === null ? Math.floor(step / 2) % 2 : 0
-    const tx = tip.x
-    const ty = tip.y - wob
-    // the pencil leans back toward Clawd's hand
-    const back = d === 1 ? -1 : 1
-    set(tx, ty, 0x2d2d33)
-    set(tx + back, ty - 1, 0xe8c39e)
-    set(tx + back * 2, ty - 2, 0xf4c430)
-    set(tx + back * 3, ty - 3, 0xf4c430)
-    set(tx + back * 4, ty - 4, 0xe88fb8)
-  }
-
-  function drawBoard(sc: Act, bx: number, dy: number) {
-    const n = Math.min(10, Math.max(3, shownTasks.length))
-    const bw = n * 2 + 1
-    const wood = 0x6b4f3a
-    const face = 0x2b2420
-    rect(bx, 2 + dy, bw, 6, wood)
-    rect(bx + 1, 3 + dy, bw - 2, 4, face)
-    // the clip on top
-    const mid = bx + Math.floor(bw / 2)
-    rect(mid - 1, 1 + dy, 3, 2, 0xb8b8c4)
-    set(mid, 1 + dy, 0xe6e6ee)
-    // legs
-    set(bx + 1, 8 + dy, 0x4a3a2c)
-    set(bx + bw - 2, 8 + dy, 0x4a3a2c)
-    if (dy !== 0) return
-    // the window of tasks around the one in progress
-    let start = 0
-    const busy = shownTasks.indexOf('in_progress')
-    if (shownTasks.length > n) start = Math.max(0, Math.min(shownTasks.length - n, busy < 0 ? shownTasks.length - n : busy - 3))
-    const slice = shownTasks.slice(start, start + n)
-    slice.forEach((s, i) => {
-      const cx = bx + 1 + i * 2
-      if (s === 'completed') text(cx, 2, '✓', 0x3fdc6a, face)
-      else if (s === 'in_progress') text(cx, 2, MOON[Math.floor(step / 3) % MOON.length]!, 0xf4c430, face)
-      else text(cx, 2, '○', 0x8a8a96, face)
-    })
-    if (slice.length === 0) text(bx + 1, 2, '…', 0x8a8a96, face)
-  }
-
-  function drawBook(sc: Act, bx: number, top: number) {
-    const page = 0xf6f2e8
-    const spine = 0xcfc8b6
-    const ink = 0x9a9aa6
-    const cover = 0x4f6bd8
-    const y = top + 1
-    const rows = ['PPPSPPP', 'PLLSLLP', 'PLPSPLP', 'CCCCCCC']
-    rows.forEach((row, r) => {
-      ;[...row].forEach((ch, i) => {
-        const color = ch === 'P' ? page : ch === 'S' ? spine : ch === 'L' ? ink : cover
-        set(bx + i, y + r, color)
-      })
-    })
-    // a highlight follows the line being read
-    const spots = [
-      [1, 1],
-      [2, 1],
-      [4, 1],
-      [5, 1],
-      [1, 2],
-      [5, 2],
-    ]
-    const [hx, hy] = spots[Math.floor(sc.t / 3) % spots.length]!
-    set(bx + hx!, y + hy!, 0xf4c430)
-    // a page turns now and then
-    const f = sc.t % 18
-    if (f < 4) {
-      const fx = 6 - f * 2
-      for (let r = -1; r < 2; r++) set(bx + fx, y + r, 0xffffff)
-    }
-  }
-
+  // ----- props -----
   function drawLens(d: 1 | -1, sx0: number, top: number) {
     const bobY = Math.round(Math.sin(step / 4))
     const lx = d > 0 ? sx0 + 12 : sx0 - 5
@@ -1038,7 +928,9 @@ function paint(): string {
     set(lx + 2, ly + 1, glass)
     set(lx + 1, ly + 2, glass)
     set(lx + 2, ly + 2, glass)
+    // the handle runs from the rim's lower corner back toward Clawd's hand
     const hx = d > 0 ? lx : lx + 3
+    set(hx, ly + 3, 0x6e4426)
     set(hx - d, ly + 4, 0x8a5a3a)
     set(hx - d * 2, ly + 5, 0x8a5a3a)
   }
@@ -1058,7 +950,9 @@ function paint(): string {
       const i = r * w + c
       const o = i * 3
       const glyph = tg[i]!
-      if (glyph) {
+      // a glyph without a background of its own goes behind pixels: Clawd hides what passes behind him
+      const covered = px[2 * r * w + c] !== DEFAULT || px[(2 * r + 1) * w + c] !== DEFAULT
+      if (glyph && !(covered && tb[i] === DEFAULT)) {
         out[o] = glyph
         out[o + 1] = tf[i]!
         out[o + 2] = tb[i]!
@@ -1092,10 +986,8 @@ function paint(): string {
       }
     }
   }
-  pencilAt = null
   return toBase64(new Uint8Array(out.buffer))
 }
-let pencilAt: { x: number; y: number } | null = null
 
 function toBase64(bytes: Uint8Array): string {
   const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64
@@ -1108,6 +1000,29 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 // ---------- reading tool calls ----------
+
+const baseName = (p: unknown) => (typeof p === 'string' ? p.split('/').pop() || p : '')
+const lineCount = (s: unknown) => (typeof s === 'string' && s.length > 0 ? s.split('\n').length : 0)
+
+function tickerFor(kind: ActKind, tool: string, input: Record<string, unknown>, command: string): Seg[] {
+  switch (kind) {
+    case 'bash':
+      return command ? [['$ ', C.body], [command, INK.green]] : []
+    case 'edit': {
+      const segs: Seg[] = [['✎ ', INK.pen], [baseName(input.file_path ?? input.notebook_path) || tool, DEFAULT]]
+      if (tool === 'Edit') segs.push([` −${lineCount(input.old_string)}`, INK.red], [` +${lineCount(input.new_string)}`, INK.ok])
+      return segs
+    }
+    case 'write':
+      return [['✚ ', INK.ok], [baseName(input.file_path) || tool, DEFAULT], [` +${lineCount(input.content)}`, INK.ok]]
+    case 'read':
+      return [['≡ ', INK.page], [baseName(input.file_path) || tool, DEFAULT]]
+    case 'todo':
+      return taskTicker()
+    default:
+      return []
+  }
+}
 
 function kindOf(tool: string): ActKind {
   switch (tool) {
@@ -1138,25 +1053,57 @@ function kindOf(tool: string): ActKind {
 }
 
 function noteTasks(tool: string, input: Record<string, unknown>) {
-  const ok = (s: unknown): s is TaskStatus => s === 'pending' || s === 'in_progress' || s === 'completed'
+  const valid = (v: unknown): v is TaskStatus => v === 'pending' || v === 'in_progress' || v === 'completed'
+  const str = (v: unknown) => (typeof v === 'string' ? v : '')
+  const doneBefore = new Set([...tasks].filter(([, t]) => t.status === 'completed').map(([k]) => k))
   if (tool === 'TodoWrite' && Array.isArray(input.todos)) {
     tasks.clear()
     input.todos.forEach((t: unknown, i) => {
-      const s = (t as { status?: unknown } | null)?.status
-      tasks.set(String(i + 1), ok(s) ? s : 'pending')
+      const todo = (t ?? {}) as Record<string, unknown>
+      tasks.set(String(i + 1), { status: valid(todo.status) ? todo.status : 'pending', label: str(todo.activeForm) || str(todo.content) })
     })
   } else if (tool === 'TaskCreate') {
-    tasks.set(String(++taskSeq), 'pending')
+    tasks.set(String(++taskSeq), { status: 'pending', label: str(input.activeForm) || str(input.subject) })
   } else if (tool === 'TaskUpdate' && typeof input.taskId === 'string') {
+    const task = tasks.get(input.taskId) ?? { status: 'pending' as TaskStatus, label: '' }
     if (input.status === 'deleted') tasks.delete(input.taskId)
-    else if (ok(input.status)) tasks.set(input.taskId, input.status)
+    else {
+      if (valid(input.status)) task.status = input.status
+      task.label = str(input.activeForm) || str(input.subject) || task.label
+      tasks.set(input.taskId, task)
+    }
   }
-  const before = shownTasks
-  shownTasks = [...tasks.values()]
-  // a task newly done sparkles
-  shownTasks.forEach((s, i) => {
-    if (s === 'completed' && before[i] !== 'completed') nodT = 6
-  })
+  // a task newly done: a nod and a spark over Clawd's head
+  for (const [k, t] of tasks) {
+    if (t.status === 'completed' && !doneBefore.has(k)) {
+      nodT = 6
+      emitSparks(x + 5, 2, 5, [0xffffff, 0x9cf2b0, 0x3fdc6a, 0x2c9a4a, 0x1f5f33])
+      break
+    }
+  }
+}
+
+// the task list as one line: ✓ done, ◐ in progress, ○ to do, the count, what is being worked on
+function taskTicker(): Seg[] {
+  const list = [...tasks.values()]
+  if (list.length === 0) return []
+  const done = list.filter(t => t.status === 'completed').length
+  const busy = list.find(t => t.status === 'in_progress')
+  const segs: Seg[] = []
+  if (list.length <= 10) {
+    for (const t of list) {
+      segs.push(t.status === 'completed' ? ['✓', INK.ok] : t.status === 'in_progress' ? ['◐', 0xf4c430] : ['○', 0x8a8a96])
+    }
+  } else {
+    segs.push([`✓${done}`, INK.ok])
+    if (busy) segs.push([' ◐', 0xf4c430])
+    segs.push([` ○${list.length - done - (busy ? 1 : 0)}`, 0x8a8a96])
+  }
+  segs.push([` ${done}/${list.length}`, DEFAULT])
+  const short = (t: string) => ([...t].length > 16 ? [...t].slice(0, 15).join('') + '…' : t)
+  if (busy?.label) segs.push([' · ', 0x8a8a96], [short(busy.label), DEFAULT])
+  else if (done === list.length) segs.push([' · ', 0x8a8a96], ['all done', INK.ok])
+  return segs
 }
 
 // ---------- hooks ----------
@@ -1208,6 +1155,7 @@ export const register: Register = on => {
     let id = 0
     let kind: ActKind = 'tool'
     let command = ''
+    let label = ''
     try {
       wake()
       working = true
@@ -1215,7 +1163,9 @@ export const register: Register = on => {
       kind = kindOf(e.tool)
       command = typeof input.command === 'string' ? input.command.replace(/\s+/g, ' ').trim() : ''
       if (kind === 'todo') noteTasks(e.tool, input)
-      id = startAct(kind, command)
+      const ticker = tickerFor(kind, e.tool, input, command)
+      label = kind === 'bash' ? command : kind === 'todo' ? e.tool : (ticker[1]?.[0] ?? e.tool)
+      id = startAct(kind, command, ticker)
     } catch {
       // Clawd never stands in a tool's way
     }
@@ -1223,11 +1173,13 @@ export const register: Register = on => {
     try {
       ran = await next(e)
     } catch (err) {
-      if (id) finishAct(id, false, kind, command)
+      if (id) finishAct(id, false, kind, command, label)
       throw err
     }
     try {
-      if (id) finishAct(id, ran.deny === undefined && ran.isError !== true, kind, command)
+      const result = (ran as { result?: unknown }).result
+      const stdout = result && typeof result === 'object' && typeof (result as { stdout?: unknown }).stdout === 'string' ? (result as { stdout: string }).stdout : ''
+      if (id) finishAct(id, ran.deny === undefined && ran.isError !== true, kind, command, label, stdout)
     } catch {
       // as above
     }

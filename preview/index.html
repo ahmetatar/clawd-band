@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>clawd-band · scene gallery</title>
+<style>
+  :root {
+    --bg: #0d0d10;
+    --panel: #17171c;
+    --panel-2: #1d1d23;
+    --line: #2a2a32;
+    --text: #ecebe8;
+    --muted: #9a98a3;
+    --clawd: #d77757;
+    --clawd-soft: #eb9a7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.55 ui-sans-serif, -apple-system, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(1200px 500px at 15% -10%, rgba(215, 119, 87, 0.16), transparent 60%),
+      radial-gradient(900px 400px at 100% 0%, rgba(127, 178, 240, 0.08), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  main { max-width: 1840px; margin: 0 auto; padding: 64px 28px 96px; }
+  header { margin-bottom: 56px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: 0.12em; text-transform: uppercase; color: #ffb79c;
+    padding: 8px 13px; border: 1px solid rgba(215, 119, 87, 0.55); border-radius: 999px;
+    background: rgba(215, 119, 87, 0.16);
+  }
+  h1 {
+    font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -0.03em;
+    margin: 20px 0 14px; font-weight: 700;
+  }
+  h1 span { color: var(--clawd); }
+  .lede { color: var(--muted); font-size: 17px; max-width: 680px; margin: 0; }
+  .lede code, p code {
+    font: 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+  }
+  section { margin-top: 56px; }
+  section > h2 {
+    display: flex; align-items: baseline; gap: 12px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 18px;
+  }
+  section > h2::after { content: ""; flex: 1; height: 1px; background: var(--line); transform: translateY(-4px); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 20px; }
+  .card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.6);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: rgba(215, 119, 87, 0.45); }
+  .screen {
+    position: relative; display: flex; justify-content: center;
+    padding: 46px 18px 20px; background: #16161b; border-bottom: 1px solid var(--line);
+  }
+  .screen::before {
+    content: ""; position: absolute; top: 13px; left: 16px; width: 10px; height: 10px; border-radius: 50%;
+    background: #ff5f57; box-shadow: 16px 0 0 #febc2e, 32px 0 0 #28c840;
+  }
+  canvas { display: block; image-rendering: pixelated; }
+  .meta { padding: 16px 20px 20px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .tag {
+    font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--clawd-soft);
+    background: rgba(215, 119, 87, 0.1); border: 1px solid rgba(215, 119, 87, 0.25);
+    padding: 3px 8px; border-radius: 7px; white-space: nowrap;
+  }
+  .meta p { color: var(--muted); margin: 8px 0 0; }
+  .install {
+    margin-top: 72px; padding: 26px 28px; border-radius: 16px;
+    border: 1px solid rgba(215, 119, 87, 0.3);
+    background: linear-gradient(135deg, rgba(215, 119, 87, 0.12), rgba(215, 119, 87, 0.02));
+  }
+  .install h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.01em; }
+  .install p { margin: 0 0 16px; color: var(--muted); }
+  pre {
+    margin: 0; padding: 14px 16px; border-radius: 10px; background: #0f0f13; border: 1px solid var(--line);
+    font: 14px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); overflow-x: auto;
+  }
+  pre .p { color: var(--clawd); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--clawd-soft); }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .screen { overflow-x: auto; justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">✻ clawd-band</span>
+    <h1>Every scene <span>Clawd</span> plays</h1>
+    <p class="lede">
+      A tiny pixel Clawd lives above the Claude Code prompt and acts out what Claude is doing.
+      Each card below runs the mod's own simulation and renderer, drawn the way your terminal draws it:
+      half-block pixels, 15 frames a second.
+    </p>
+  </header>
+
+  <section>
+    <h2>While a tool runs</h2>
+    <div class="grid" id="tools"></div>
+  </section>
+
+  <section>
+    <h2>Reactions</h2>
+    <div class="grid" id="reactions"></div>
+  </section>
+
+  <section>
+    <h2>When you're idle</h2>
+    <div class="grid" id="idle"></div>
+  </section>
+
+  <div class="install">
+    <h2>Get Clawd</h2>
+    <p>At the prompt of a Claude Code terminal session, then answer <code>y</code> and pick the user scope:</p>
+    <pre><span class="p">❯</span> /plugin install clawd-band --marketplace ahmetatar/clawd-band</pre>
+  </div>
+
+  <footer>
+    <a href="https://github.com/ahmetatar/clawd-band">github.com/ahmetatar/clawd-band</a> · MIT ·
+    an unofficial fan mod of Claude Code's mascot.
+  </footer>
+</main>
+<script type="module">function QJ(){let zz=Math.round(2727.2727272727275),Lz=16777216,Mz=0.55,Tz=26,vz=14,W={body:14120791,light:15440510,dark:11884605,leg:11096634,eye:1776159,blush:15901595,shadow:5064772},Zz=[16168860,15440510,14120791,11884605,8014394],Gz=[13169919,10217727,8378096,5941734,4026280],fz=["·","✢","✳","✶","✻","✽","✻","✶","✳","✢"],rz=["⠋","⠙","⠹","⠸","⠼","⠴","⠦","⠧","⠇","⠏"],cz=["◐","◓","◑","◒"],VJ=["✦","✧","•","*","+","·"],jJ=[14120791,16041008,8368880,10212251,15241144,15440510],pz=[2,4,6,8],g={green:8316807,red:16739179,ok:4185194,pen:16041008,page:10475775},dz=/\b(test|tests|jest|vitest|pytest|mocha|rspec|phpunit|ctest)\b/,GJ=/\bgit\s+commit\b/,i=0,hJ=null,wJ=!1,kJ=null,uJ=!1,yJ=0,mJ=0,O=0,Xz=0,qz=!1,H=0,K=1,F="drop",w=0,c=14,f=0,Rz=0,Nz=0,b=0,p=0,Ez=0,$z=[],R=null,XJ=0,Cz=!1,Fz=[],Bz=0,Hz=0,u=null,qJ=0,s=new Map,S=(z,Q)=>z+Math.random()*(Q-z),Jz=(z)=>z[Math.floor(Math.random()*z.length)],d=()=>c<=0&&f===0,BJ=(z)=>z===16777216?16777216:z>>1&8355711,Az=(z,Q)=>z[Math.max(0,Math.min(z.length-1,Math.floor(Q*z.length)))];function T(z,Q=0){F=z,w=Q}function bz(z){if(d())f=z}function y(z){$z.push({vx:0,vy:0,g:0,max:z.life,...z})}function Yz(z,Q,X,U=Zz){for(let N=0;N<X;N++){let B=Math.round(S(12,20));y({x:z,y:Q,vx:S(-0.8,0.8),vy:S(-0.6,0.1),glyph:"✻",glyphs:fz.slice(0,6),color:U[0],fade:U,life:B})}}function Qz(z,Q,X){for(let U=0;U<X;U++)y({x:z,y:Q,vx:S(-1.4,1.4),vy:S(-1.3,-0.4),g:0.09,glyph:Jz(VJ),color:Jz(jJ),life:Math.round(S(28,46))})}function HJ(z,Q,X){for(let U=0;U<X;U++)y({x:z,y:Q,vx:(U%2?1:-1)*S(0.5,1.2),vy:S(-0.2,0),glyph:Jz(["·","∙","˙"]),color:9208700,life:Math.round(S(6,10))})}function WJ(){if(Xz=O,F==="sleep")T("look",20),f=1.8,y({x:H+5,y:-1,glyph:"!",color:16041008,vy:-0.2,life:14})}function x(){if(Cz)return Cz=!1,p=3,Qz(H+5,1,14),T("party",70);if(qz)return T("run");if(O-Xz>zz)return T("sleep");let z=Math.random();if(z<0.5){if(Math.random()<0.35)K=K===1?-1:1;T("walk",Math.round(S(60,200)))}else if(z<0.64)T("look",Math.round(S(35,60)));else if(z<0.74)T("wave",42);else if(z<0.86)p=2,T("hop",60);else Ez=Math.round(S(80,140)),T("walk",Ez)}function PJ(){let z=-f;if(c=0,z>1.2)f=z*0.35,HJ(H+5,8,4);else f=0;if(F==="party"&&z>1)Qz(H+5,2,6)}function RJ(z,Q,X=[]){let U=++XJ,N=R&&R.kind===z?R:null;if(R&&!N)nz();if(z==="agent")Fz.push({id:U,x:H+K*3,dir:K,phase:"out"}),Yz(K>0?H+11+1:H-2,2,6);let B=N?N.side:K;if(K=B,R={id:U,kind:z,t:0,age:N?N.age:0,endT:null,ok:null,command:Q,ticker:X,seed:N?N.seed:U*977+Math.floor(Math.random()*1000),side:B},c>0||f>0)c=0,f=0;return T("act"),U}function nz(){R=null}function az(){let z=8;for(let[Q]of u?.segs??[])z+=[...Q].length;return Math.max(0,Math.min(i-z,Math.round(H)+5-Math.floor(z/2)))}function Iz(z){let Q=0;for(let[X]of z.ticker)Q+=[...X].length;return Q}function gz(z){if(z.kind==="read"||z.kind==="todo")return Iz(z);let Q=z.endT===null?0:(z.t-z.endT)*6;return Math.min(Iz(z),Math.floor(z.t*1.4+Q))}function FJ(z,Q,X,U,N="",B=""){if(R&&R.id===z)R.endT=R.t,R.ok=Q;let j=Fz.find((m)=>m.id===z);if(j)j.phase="back",j.x=j.dir===1?i+2:-13,j.dir=j.dir===1?-1:1;if(!Q){Bz=(X==="bash"&&dz.test(U)?90:60)+14,iz({kind:"fail",segs:[["✗ ",g.red],[N||U||X,16751515]],t:0,ttl:Bz-14},z),f=1.6;return}if(Hz=6,X==="bash"&&GJ.test(U)){let m=/\[([^\s\]]+)(?: \(root-commit\))? ([0-9a-f]{7,40})\]/.exec(B),n=[[m?m[2].slice(0,7):"commit",16041008]];if(m)n.push([" "+m[1],8368880]);iz({kind:"commit",segs:n,t:0,ttl:60},z)}if(X==="bash"&&dz.test(U))hz=!0}let hz=!1,Sz=null;function iz(z,Q){if(R&&R.id===Q)Sz=z;else if(u=z,z.kind==="commit")p=2,T("cheer",40)}function _J(){O++;let z=Math.max(0,i-11);if(Nz>0)Nz--;else if(F!=="sleep"&&Math.random()<0.018)Nz=3;if(Bz>0)Bz--;if(u&&!(R&&R.ticker.length>0)){if(u.kind==="commit"&&u.t===10)Yz(az()+6,1,10,[16777215,10285744,4185194,2923082,2055987]);if(++u.t>=u.ttl)u=null}if(Hz>0)Hz--;if(c>0||f>0){if(f-=0.55,c+=f,c<=0)PJ()}if(R){if(R.t++,R.age++,F!=="act")T("act");let Q=gz(R)>=Iz(R);if(R.endT!==null&&R.t-R.endT>=14&&R.t>=26&&Q){if(nz(),Sz)u=Sz,Sz=null;if(u?.kind==="commit"&&u.t===0)p=2,T("cheer",40);else if(hz)hz=!1,Qz(H+5,1,12),T("dance",48);else x()}}switch(w--,F){case"drop":if(d())T("wave",50);break;case"walk":{if(H+=K*0.3,Rz+=0.3,b=K,Ez>0&&--Ez%12===0)y({x:H+(K>0?10:0),y:2-c,vx:S(-0.15,0.15),vy:-0.22,glyph:Jz(["♪","♫"]),color:Jz([16041008,8368880,15241144]),life:44,wiggle:!0});if(w<=0)x();break}case"run":{if(H+=K*0.75,Rz+=0.75,b=K,O%2===0)y({x:H+(K>0?-1:11),y:7-c+S(-1,1),vx:-K*S(0.2,0.7),vy:S(-0.12,0),glyph:"·",glyphs:fz.slice(0,6),color:Zz[0],fade:Zz,life:Math.round(S(14,22))});if(Math.random()<0.008)T("ponder",22);else if(Math.random()<0.012)bz(1.3);if(!qz)x();break}case"ponder":if(b=0,w<=0)Yz(H+5,-2,5),x();break;case"look":if(w%16===0)b=Jz([-1,0,1]);if(w<=0)x();break;case"wave":if(b=0,w<=0)x();break;case"hop":if(b=0,d()&&p>0)p--,f=1.4,y({x:H+5,y:1,vx:S(-0.2,0.2),vy:-0.3,glyph:"♥",color:15229050,life:32});if(w<=0&&d())x();break;case"party":if(b=0,O%5===0)Qz(H+5,2,4);if(d()&&p>0)p--,f=1.6,Qz(H+5,2,10);if(w<=0&&d())x();break;case"dance":if(b=Math.floor(O/6)%2?1:-1,d()&&w>4&&O%6===0)f=1.2;if(O%4===0)Qz(H+5,2,3);if(w<=0&&d())x();break;case"cheer":if(b=0,d()&&p>0)p--,f=1.7;if(w<=0&&d())x();break;case"sit":if(w<=0)x();break;case"sleep":if(O%22===0)y({x:H+(K>0?9:1),y:2,vx:0.18,vy:-0.14,glyph:"z",glyphs:["z","z","Z","Z"],color:9079456,life:56});break;case"act":if(!R){x();break}DJ(R);break}if(H<=0)H=0,K=1;else if(H>=z)H=z,K=-1;if(Fz=Fz.filter((Q)=>{if(Q.phase==="out"){if(Q.x+=Q.dir*1.1,Q.x<-12||Q.x>i+1)Q.phase="away"}else if(Q.phase==="back"){let X=H;if(Q.dir=X>Q.x?1:-1,Q.x+=Q.dir*1.1,Math.abs(Q.x-X)<1.5)return Yz(H-1,2,5),Yz(H+11,2,5),bz(1.2),!1}return!0}),$z=$z.filter((Q)=>{return Q.life--,Q.vy+=Q.g,Q.x+=Q.vx+(Q.wiggle?Math.sin(Q.life/4)*0.25:0),Q.y+=Q.vy,Q.life>0&&Q.y>-3&&Q.y<12&&Q.x>-2&&Q.x<i+2}),$z.length>220)$z=$z.slice(-220)}function DJ(z){let Q=z.side;switch(z.kind){case"search":{if(H+=K*0.25,Rz+=0.25,H<6)K=1;else if(H>i-11-6)K=-1;if(z.side=K,b=K,z.t%14===0)y({x:H+(K>0?17:-7),y:2,vy:-0.2,glyph:"?",color:10134712,life:14});if(z.ok===!0&&z.t===(z.endT??-1)+1)y({x:H+5,y:-1,vy:-0.15,glyph:"!",color:16041008,life:20}),Yz(H+(K>0?14:-4),3,6,[16777215,16041008,14263296,9071104]);break}case"web":{b=Q;let X=Math.round(H)+5;if(z.t%4===0)for(let U of[1,-1])y({x:X+U*2,y:0,vx:U,glyph:U>0?")":"(",color:Gz[0],fade:Gz,life:14});if(z.t%5===0&&z.endT===null){let U=Math.random()<0.5?1:-1;y({x:X+U*22,y:0+S(0,3),vx:-U*0.9,glyph:Jz(["•","·","∙"]),color:10212251,life:22})}break}case"read":b=Math.floor(z.t/5)%2?1:-1;break;case"todo":{b=Q;break}case"agent":b=0;break;default:b=Q}}function OJ(){let z=i,Q=new Uint32Array(z*10).fill(16777216),X=new Uint32Array(z*5),U=new Uint32Array(z*5),N=new Uint32Array(z*5),B=new Map,j=(J,Z,$)=>{if(J<0||Z<0||J>=z||Z>=10)return;Q[Z*z+J]=$},m=(J,Z,$,V,q)=>{for(let G=Z;G<Z+V;G++)for(let D=J;D<J+$;D++)j(D,G,q)},n=(J,Z,$,V,q=16777216)=>{let G=0;for(let D of $){let P=J+G++;if(P<0||P>=z||Z<0||Z>=5)continue;X[Z*z+P]=D.codePointAt(0)??32,U[Z*z+P]=V,N[Z*z+P]=q}},I=Math.round(H),uz=Math.max(0,Math.round(c)),sz=uz>0||f>0,ez=(F==="walk"||F==="run"||F==="act"&&R?.kind==="search")&&!sz?Math.floor(Rz/(F==="run"?1.6:1.1))%4:-1,yz=Bz>0&&F!=="act"&&F!=="dance",_z=0;if(F==="sleep")_z=Math.floor(O/18)%2?0:-1;if(F==="sit"||yz)_z=-1;if(Hz>1&&Hz<5)_z=-1;let C=3-_z-uz,_=F==="act"?R:null,mz=(J,Z)=>{if(J<0||J>=z||Z<0||Z+1>=10)return;let $=Math.floor(Z/2);if(Z%2===0)B.set($*z+J,{cp:9606,bgFrom:Z*z+J});else B.set($*z+J,{cp:9602,bgFrom:(Z-1)*z+J}),B.set(($+1)*z+J,{cp:9600,bgFrom:(Z+2)*z+J})};for(let J of Fz){if(J.phase==="away")continue;let Z=Math.round(J.x),$=3,V=Math.floor(O/2)%4;for(let G=0;G<9;G++)j(Z+5-4+G,9,W.shadow);pz.forEach((G,D)=>{let P=V===0&&D%2===0||V===2&&D%2===1;j(Z+G+(P?J.dir:0),$+5,W.leg)});for(let G=0;G<5;G++)for(let D=1;D<10;D++){let P=W.body;if(G===4||D===9)P=W.dark;else if(G===0||D===1)P=W.light;j(Z+D,$+G,P)}let q=Math.floor(O/2)%2;j(Z,$+2-q,W.body),j(Z,$+3-q,W.dark),j(Z+10,$+1+q,W.body),j(Z+10,$+2+q,W.dark),j(Z+2,$+3,W.blush),j(Z+8,$+3,W.blush),mz(Z+3+J.dir,$+1),mz(Z+7+J.dir,$+1)}let oz=Math.max(3,9-uz*2);for(let J=0;J<oz;J++)j(I+5-Math.floor(oz/2)+J,9,W.shadow);if(_z>=0)pz.forEach((J,Z)=>{let $=ez===0&&Z%2===0||ez===2&&Z%2===1;j(I+J+($?K:0),C+5,W.leg)});for(let J=0;J<5;J++)for(let Z=1;Z<10;Z++){let $=W.body;if(J===4||Z===9)$=W.dark;else if(J===0||Z===1)$=W.light;j(I+Z,C+J,$)}let L=(J,Z)=>{let $=J<0?0:10;j(I+$,C+2+Z,W.body),j(I+$,C+3+Z,W.dark)},Uz=(J)=>{let Z=J<0?0:10;j(I+Z,C-1,W.body),j(I+Z,C,W.body),j(I+Z,C+1,W.dark)},Dz=(J)=>J===1?-1:1;if(_){let J=_.side;switch(_.kind){case"bash":{let $=(_.endT===null||gz(_)<Iz(_))&&Math.floor(O/2)%2;L(-1,$?-1:0),L(1,$?0:-1);break}case"edit":case"write":L(J,_.endT===null?Math.floor(O/3)%2?-1:-2:-1),L(Dz(J),0);break;case"search":L(J,-1),L(Dz(J),0);break;case"todo":Uz(J),L(Dz(J),0);break;case"agent":if(_.t<26)if(L(Dz(J),0),Math.floor(O/4)%2)Uz(J);else L(J,-1);else L(-1,0),L(1,0);break;case"tool":L(J,-1),L(Dz(J),0);break;default:L(-1,0),L(1,0)}}else if(F==="party"&&sz||F==="dance"||F==="cheer")if(F==="dance"&&Math.floor(O/6)%2)Uz(-1),L(1,0);else if(F==="dance")L(-1,0),Uz(1);else Uz(-1),Uz(1);else if(F==="wave")if(L(-1,0),Math.floor(O/4)%2)Uz(1);else L(1,-1);else if(F==="run"){let J=Math.floor(Rz/1.6)%2;L(-1,J?-1:0),L(1,J?0:-1)}else if(F==="sleep"||F==="sit"||yz)L(-1,1),L(1,1);else L(-1,0),L(1,0);j(I+2,C+3,W.blush),j(I+8,C+3,W.blush);let tz=F==="sleep"?0:b;for(let J of[3+tz,7+tz]){let Z=I+J;if(F==="sleep"||F==="sit"||yz||Nz>0){let $=J<5?-1:1;j(Z,C+2,W.eye),j(Z+$,C+2,W.eye);continue}mz(Z,C+1)}if(_){let J=_.side;if(_.kind==="search")EJ(J,I,C);if(_.kind==="web")AJ(_,I,C);if(_.kind==="tool"){let Z=J>0?I+13:I-3,$=C+1,V=Math.floor(O/4)%2===0;j(Z,$,16777215);for(let q=1;q<=2;q++){let G=q===1?V?16777215:16168860:V?W.light:W.body;j(Z+q,$,G),j(Z-q,$,G),j(Z,$+q,G),j(Z,$-q,G)}for(let[q,G]of[[1,1],[-1,-1],[1,-1],[-1,1]])j(Z+q,$+G,W.light)}}if(F==="ponder"){let J=1-w/22;n(I+5,Math.floor((C-2)/2),Az(fz.slice(0,6),J),Az([8014394,11884605,14120791,15440510,16168860,16777215],J))}if(Bz>0){let J=I+1,Z=Math.max(0,C-4),$=Math.round(Math.sin(O/6)),V=[2,3,4,6,7];for(let q of V)j(J+q+$,Z,12896724);m(J+1+$,Z+1,8,1,9278368),y({x:J+1+$+Math.floor(S(0,8)),y:Z+2,vy:0.55,glyph:Jz(["╷","╎","·"]),color:7317759,life:Math.max(1,Math.floor((C-Z-3)/0.55))})}for(let J of $z){let Z=Math.round(J.x),$=Math.floor(J.y/2),V=1-J.life/J.max;n(Z,$,J.glyphs?Az(J.glyphs,V):J.glyph,J.fade?Az(J.fade,V):J.color)}if(_&&_.ticker.length>0){let J=[];for(let[Vz,Wz]of _.ticker)for(let o of Vz)J.push([o,Wz]);let Z=gz(_),$=Z>=J.length,V=null;if(!$)V=Math.floor(O/3)%2?["▌",g.green]:null;else if(_.kind==="todo")V=null;else if(_.ok===null)V=_.kind==="bash"?[rz[O%rz.length],16041008]:null;else V=_.ok?["✓",g.ok]:["✗",g.red];let q=J.slice(0,Z),G=Math.min(z,32),D=$&&q.length+2>G,P;if(!D)P=q.length+2>G?q.slice(-(G-2)):q;else{let Vz=[...q,[" ",16777216],[" ",16777216],[" ",16777216]],Wz=Math.floor(_.t/2)%Vz.length;P=Array.from({length:G-2},(o,Oz)=>Vz[(Wz+Oz)%Vz.length])}let k=P.length;if(V)P=[...P,[" ",16777216],V];let e=Math.min(G,J.length+2),lz=Math.max(0,Math.min(z-e,I+5-Math.floor(e/2))),zJ=_.kind==="read"?Math.floor(_.t/2)%(P.length+8):-99;P.forEach(([Vz,Wz],o)=>{let Oz=Vz,xz=Wz,JJ=16777216;if(D&&(o===0||o===k-1))xz=BJ(Wz);if(_.kind==="todo"&&Oz==="◐")Oz=cz[Math.floor(O/3)%cz.length];if(o>=2&&Math.abs(o-zJ)<=1)xz=16777215,JJ=o===zJ?5214160:3499151;n(lz+o,0,Oz,xz,JJ)})}if(u&&!(_&&_.ticker.length>0)){let J=u;if(J.kind==="fail"){let Z=[];for(let[P,k]of J.segs)for(let e of P)Z.push([e,k]);let $=Z.slice(0,26),V=I+12,q=I-1-$.length,G=V+$.length<=z?V:q>=0?q:Math.max(0,Math.min(z-$.length,I+5-Math.floor($.length/2))),D=J.t<12&&Math.floor(J.t/2)%2===1;$.forEach(([P,k],e)=>n(G+e,0,P,e===0&&D?16777215:k))}else{let Z=az(),$=Math.min(3,Math.floor(J.t/3));for(let V=0;V<$;V++)n(Z+V*2,0,"●─",7236216);if(J.t>=10){let V=J.t<14?"✺":Math.floor(J.t/4)%2?"●":"◉";n(Z+6,0,V,J.t<14?16777215:g.ok);let q=[];for(let[G,D]of J.segs)for(let P of G)q.push([P,D]);q.slice(0,Math.max(0,(J.t-13)*2)).forEach(([G,D],P)=>n(Z+8+P,0,G,D))}}}function EJ(J,Z,$){let V=Math.round(Math.sin(O/4)),q=J>0?Z+12:Z-5,G=$-1+V,D=12105924,P=10475775;for(let[e,lz]of[[1,0],[2,0],[0,1],[3,1],[0,2],[3,2],[1,3],[2,3]])j(q+e,G+lz,12105924);j(q+1,G+1,16777215),j(q+2,G+1,10475775),j(q+1,G+2,10475775),j(q+2,G+2,10475775);let k=J>0?q:q+3;j(k,G+3,7226406),j(k-J,G+4,9067066),j(k-J*2,G+5,9067066)}function AJ(J,Z,$){j(Z+5,$-1,10526896),j(Z+5,$-2,10526896);let V=Math.floor(O/3)%2===0;if(j(Z+5,$-3,V?16736087:16765286),J.ok===!0&&J.t-(J.endT??0)<6)j(Z+5,$-3,4185194)}let v=new Uint32Array(z*5*3);for(let J=0;J<5;J++)for(let Z=0;Z<z;Z++){let $=J*z+Z,V=$*3,q=X[$],G=Q[2*J*z+Z]!==16777216||Q[(2*J+1)*z+Z]!==16777216;if(q&&!(G&&N[$]===16777216)){v[V]=q,v[V+1]=U[$],v[V+2]=N[$];continue}let D=B.get($);if(D){v[V]=D.cp,v[V+1]=W.eye,v[V+2]=Q[D.bgFrom]??16777216;continue}let P=Q[2*J*z+Z],k=Q[(2*J+1)*z+Z];if(P===16777216&&k===16777216)v[V]=32,v[V+1]=16777216,v[V+2]=16777216;else if(k===16777216)v[V]=9600,v[V+1]=P,v[V+2]=16777216;else if(P===16777216)v[V]=9604,v[V+1]=k,v[V+2]=16777216;else v[V]=9600,v[V+1]=P,v[V+2]=k}return KJ(new Uint8Array(v.buffer))}function KJ(z){let Q=z.toBase64;if(typeof Q==="function")return Q.call(z);let X="";for(let U=0;U<z.length;U+=32768)X+=String.fromCharCode(...z.subarray(U,U+32768));return btoa(X)}let wz=(z)=>typeof z==="string"?z.split("/").pop()||z:"",kz=(z)=>typeof z==="string"&&z.length>0?z.split(`
+`).length:0;function LJ(z,Q,X,U){switch(z){case"bash":return U?[["$ ",W.body],[U,g.green]]:[];case"edit":{let N=[["✎ ",g.pen],[wz(X.file_path??X.notebook_path)||Q,16777216]];if(Q==="Edit")N.push([` −${kz(X.old_string)}`,g.red],[` +${kz(X.new_string)}`,g.ok]);return N}case"write":return[["✚ ",g.ok],[wz(X.file_path)||Q,16777216],[` +${kz(X.content)}`,g.ok]];case"read":return[["≡ ",g.page],[wz(X.file_path)||Q,16777216]];case"todo":return NJ();default:return[]}}function lJ(z){switch(z){case"Bash":return"bash";case"Read":return"read";case"Edit":case"NotebookEdit":return"edit";case"Write":return"write";case"Grep":case"Glob":return"search";case"WebFetch":case"WebSearch":return"web";case"Agent":return"agent";case"TodoWrite":case"TaskCreate":case"TaskUpdate":return"todo";default:return"tool"}}function MJ(z,Q){let X=(B)=>B==="pending"||B==="in_progress"||B==="completed",U=(B)=>typeof B==="string"?B:"",N=new Set([...s].filter(([,B])=>B.status==="completed").map(([B])=>B));if(z==="TodoWrite"&&Array.isArray(Q.todos))s.clear(),Q.todos.forEach((B,j)=>{let m=B??{};s.set(String(j+1),{status:X(m.status)?m.status:"pending",label:U(m.activeForm)||U(m.content)})});else if(z==="TaskCreate")s.set(String(++qJ),{status:"pending",label:U(Q.activeForm)||U(Q.subject)});else if(z==="TaskUpdate"&&typeof Q.taskId==="string"){let B=s.get(Q.taskId)??{status:"pending",label:""};if(Q.status==="deleted")s.delete(Q.taskId);else{if(X(Q.status))B.status=Q.status;B.label=U(Q.activeForm)||U(Q.subject)||B.label,s.set(Q.taskId,B)}}for(let[B,j]of s)if(j.status==="completed"&&!N.has(B)){Hz=6,Yz(H+5,2,5,[16777215,10285744,4185194,2923082,2055987]);break}}function NJ(){let z=[...s.values()];if(z.length===0)return[];let Q=z.filter((B)=>B.status==="completed").length,X=z.find((B)=>B.status==="in_progress"),U=[];if(z.length<=10)for(let B of z)U.push(B.status==="completed"?["✓",g.ok]:B.status==="in_progress"?["◐",16041008]:["○",9079446]);else{if(U.push([`✓${Q}`,g.ok]),X)U.push([" ◐",16041008]);U.push([` ○${z.length-Q-(X?1:0)}`,9079446])}U.push([` ${Q}/${z.length}`,16777216]);let N=(B)=>[...B].length>16?[...B].slice(0,15).join("")+"…":B;if(X?.label)U.push([" · ",9079446],[N(X.label),16777216]);else if(Q===z.length)U.push([" · ",9079446],["all done",g.ok]);return U}return{simulate:_J,paint:OJ,startAct:RJ,finishAct:FJ,noteTasks:MJ,tickerFor:LJ,rows:5,setup(z){i=z,H=Math.max(0,Math.round(z/2-5.5)),Xz=O},center(z){let Q={search:5,tool:4}[z]||0;H=Math.max(0,Math.round((i-11-(Q?Q+2:0))/2)),K=1,c=0,f=0},place(z){H=z,K=1},dance(){Qz(H+5,1,12),T("dance",48)},prompt(){if(WJ(),qz=!0,!R)bz(1.5),T("run")},complete(){if(Xz=O,qz=!1,R)Cz=!0;else p=3,T("party",70),Qz(H+5,1,14)},sleep(){if(qz=!1,Xz=-1e9,F!=="drop")T("sleep")},idle(){qz=!1,Xz=O}}}var Pz=36,jz=14,t=28,IJ=66,ZJ=16777216,SJ="#16161b",TJ="#e8e6e3",vJ={bash:"Bash",edit:"Edit",write:"Write",read:"Read"},a=(Y,E,M,h,r={},l="")=>[[1,(A)=>{A.c.center(Y),A.id=A.c.startAct(Y,E,A.c.tickerFor(Y,vJ[Y]??"",r,E))}],[h,(A)=>A.c.finishAct(A.id,M,Y,E,Y==="bash"?E:String(r.file_path??"").split("/").pop(),l)]],$J=["Reading the code","Writing the parser","Adding tests","Running the tests","Updating the docs"],fJ=(Y)=>({todos:Y.map((E,M)=>({status:E,content:$J[M],activeForm:$J[M]}))}),Kz=(Y,E)=>[[Y,(M)=>{if(M.c.noteTasks("TodoWrite",fJ(E)),Y<10)M.c.center("none");M.id=M.c.startAct("todo","",M.c.tickerFor("todo","TodoWrite",{},""))}],[Y+20,(M)=>M.c.finishAct(M.id,!0,"todo","")]],CJ=[{group:"tools",title:"Terminal",tag:"Bash",text:"The command types itself out in green over Clawd's head and flows past when it is long. A spinner runs, then ✓ or ✗. Clawd taps away at the keys.",length:97,cues:a("bash","npm run build -- --filter=web --verbose",!0,80)},{group:"tools",title:"Editing",tag:"Edit",text:"The file's name and the change over Clawd's head: lines removed in red, lines added in green. Clawd writes in the air.",length:68,cues:a("edit","",!0,50,{file_path:"src/components/Header.tsx",old_string:`a
+b`,new_string:`a
+b
+c
+d
+e`})},{group:"tools",title:"Writing",tag:"Write",text:"The new file's name and how many lines it holds.",length:68,cues:a("write","",!0,50,{file_path:"docs/CHANGELOG.md",content:Array(42).fill("x").join(`
+`)})},{group:"tools",title:"Reading",tag:"Read",text:"The file's name over Clawd's head, a light sweeping across it while Clawd's eyes scan back and forth.",length:73,cues:a("read","",!0,55,{file_path:"hooks/register.tsx"})},{group:"tools",title:"Searching",tag:"Grep · Glob",text:"A stroll with a magnifying glass. A golden ! and sparks when it finds something.",length:100,cues:a("search","",!0,80)},{group:"tools",title:"On the web",tag:"WebFetch · WebSearch",text:"An antenna sprouts; signal waves ripple out and data bits fly back in.",length:95,cues:a("web","",!0,75)},{group:"tools",title:"Sub-agents",tag:"Agent",text:"A second Clawd, exactly the same, runs off on the errand and comes back from the other side when it is done.",length:76,cues:a("agent","",!0,34)},{group:"tools",title:"Tasks",tag:"TodoWrite · TaskCreate · TaskUpdate",text:"The task list as one line over Clawd's head: ✓ done, a spinning ◐ in progress, ○ to do, the count and what is being worked on. Each finished task sparkles.",length:160,cues:[...Kz(4,["in_progress","pending","pending","pending","pending"]),...Kz(34,["completed","in_progress","pending","pending","pending"]),...Kz(64,["completed","completed","in_progress","pending","pending"]),...Kz(94,["completed","completed","completed","in_progress","pending"]),...Kz(124,["completed","completed","completed","completed","completed"])]},{group:"tools",title:"Any other tool",tag:"MCP · others",text:"Clawd holds up a spinning Claude star.",length:80,cues:a("tool","",!0,60)},{group:"reactions",title:"Thinking",tag:"between tools",text:"Runs back and forth on a trail of spinner sparks, stopping now and then to ponder.",length:2000,cues:[[2,(Y)=>Y.c.prompt()]]},{group:"reactions",title:"Something failed",tag:"tool error",text:"The line ends in a red ✗; Clawd jumps, then slumps under a rain cloud beside a red line naming what failed.",length:102,cues:[...a("bash","npm run lint",!1,26),[2,(Y)=>Y.c.place(2)]]},{group:"reactions",title:"git commit",tag:"Bash",text:"A new node pops onto a little git graph over Clawd's head, with the commit's hash and branch, and Clawd jumps for joy.",length:104,cues:a("bash",'git commit -m "feat: clawd"',!0,26,{},`[main a3f9c2e] feat: clawd
+ 1 file changed`)},{group:"reactions",title:"Tests passed",tag:"Bash",text:"A passing test command (test, jest, vitest, pytest…) means a confetti dance.",length:64,cues:[[2,(Y)=>{Y.c.idle(),Y.c.center("none"),Y.c.dance()}]]},{group:"reactions",title:"Turn finished",tag:"turn.complete",text:"Three happy jumps and a burst of confetti.",length:80,cues:[[2,(Y)=>{Y.c.center("none"),Y.c.complete()}]]},{group:"idle",title:"Hanging out",tag:"idle",text:"Drops in, waves, wanders, blinks, hops with hearts and hums a tune.",length:2000,cues:[[1,(Y)=>Y.c.idle()]]},{group:"idle",title:"Asleep",tag:"after 3 min",text:"Nods off with floating z Z until your next prompt.",length:400,cues:[[30,(Y)=>Y.c.sleep()]]}],YJ=(Y)=>"#"+(Y&16777215).toString(16).padStart(6,"0");function bJ(Y,E,M){let h=atob(E),r=new Uint8Array(h.length);for(let A=0;A<h.length;A++)r[A]=h.charCodeAt(A);let l=new Uint32Array(r.buffer);Y.fillStyle=SJ,Y.fillRect(0,0,Pz*jz,M*t);for(let A=0;A<M;A++)for(let zz=0;zz<Pz;zz++){let Lz=(A*Pz+zz)*3,Mz=l[Lz],Tz=l[Lz+1],vz=l[Lz+2],W=zz*jz,Zz=A*t;if(vz!==ZJ)Y.fillStyle=YJ(vz),Y.fillRect(W,Zz,jz,t);if(Mz===32)continue;Y.fillStyle=Tz===ZJ?TJ:YJ(Tz);let Gz={9600:[0,0.5],9604:[0.5,0.5],9608:[0,1],9606:[0.25,0.75],9602:[0.75,0.25]}[Mz];if(Gz)Y.fillRect(W,Zz+Math.round(Gz[0]*t),jz,Math.round(Gz[1]*t));else Y.fillText(String.fromCodePoint(Mz),W+jz/2,Zz+t/2+1)}}var gJ={tools:document.getElementById("tools"),reactions:document.getElementById("reactions"),idle:document.getElementById("idle")},UJ=[];for(let Y of CJ){let E=document.createElement("article");E.className="card",E.innerHTML=`
+    <div class="screen"><canvas></canvas></div>
+    <div class="meta">
+      <div class="head"><h3></h3><span class="tag"></span></div>
+      <p></p>
+    </div>`,E.querySelector("h3").textContent=Y.title,E.querySelector(".tag").textContent=Y.tag,E.querySelector("p").textContent=Y.text,gJ[Y.group].append(E);let M=QJ();M.setup(Pz);let h=E.querySelector("canvas"),r=window.devicePixelRatio||1;h.width=Pz*jz*r,h.height=M.rows*t*r,h.style.width=`${Pz*jz}px`,h.style.height=`${M.rows*t}px`;let l=h.getContext("2d");l.scale(r,r),l.font=`${t*0.72}px "SF Mono", Menlo, "DejaVu Sans Mono", monospace`,l.textAlign="center",l.textBaseline="middle";let A={card:Y,s:{c:M,id:0},g:l,t:0,visible:!0};UJ.push(A),new IntersectionObserver(([zz])=>A.visible=!!zz?.isIntersecting).observe(E)}setInterval(()=>{for(let Y of UJ){let E=Y.t++%Y.card.length;for(let[M,h]of Y.card.cues)if(M===E)h(Y.s);if(Y.s.c.simulate(),Y.visible)bJ(Y.g,Y.s.c.paint(),Y.s.c.rows)}},IJ);
+</script>
+</body>
+</html>
