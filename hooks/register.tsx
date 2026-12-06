@@ -38,7 +38,7 @@ const BRAILLE = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', 
 const MOON = ['◐', '◓', '◑', '◒']
 const CONFETTI = ['✦', '✧', '•', '*', '+', '·']
 const CONFETTI_COLORS = [0xd77757, 0xf4c430, 0x7fb2f0, 0x9bd39b, 0xe88fb8, 0xeb9a7e]
-const LEGS = [2, 4, 6, 8]
+const LEGS = [1, 3, 7, 9] // two pairs with a gap between them, like the real Clawd
 const LOOT = { gold: 0xf4c430, deep: 0xa86f12, glint: 0xfffbe6, cloth: 0xd9534f, dots: 0xf6e3d0, stick: 0x8a5a3a }
 const INK = { green: 0x7ee787, red: 0xff6b6b, ok: 0x3fdc6a, pen: 0xf4c430, page: 0x9fd8ff }
 
@@ -657,7 +657,7 @@ function paint(): string {
     // a little hop on every step on the way out; steady with the gem or when sad
     const mt = GROUND - 4 - (m.phase === 'out' && stride % 2 ? 1 : 0)
     for (let i = 0; i < 5; i++) set(mx + 2 + i, SHADOW_ROW, C.shadow)
-    ;[2, 3, 5, 6].forEach((lx, i) => {
+    ;[1, 2, 6, 7].forEach((lx, i) => { // two pairs, gap in the middle
       const lifted = (stride === 0 && i % 2 === 0) || (stride === 2 && i % 2 === 1)
       set(mx + lx + (lifted ? d : 0), mt + 4, C.leg)
     })
